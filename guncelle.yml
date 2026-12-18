@@ -1,0 +1,25 @@
+name: Günlük güncelleme
+on:
+  schedule:
+    - cron: "0 6 * * *"      # her gün 06:00 UTC (09:00 TSİ)
+  workflow_dispatch:          # elle de çalıştırılabilir
+permissions:
+  contents: write
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python guncelle.py
+      - name: Sonuçları kaydet
+        run: |
+          git config user.name "guncelleme-botu"
+          git config user.email "bot@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || git commit -m "Otomatik güncelleme $(date -u +'%Y-%m-%d %H:%M')"
+          git push
