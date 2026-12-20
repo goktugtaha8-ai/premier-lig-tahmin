@@ -11,6 +11,7 @@ import pandas as pd, numpy as np
 from collections import defaultdict, deque
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import balanced_accuracy_score, f1_score, log_loss, confusion_matrix
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 plt.rcParams.update({"font.family": "DejaVu Serif", "font.size": 10})
 
@@ -108,9 +109,22 @@ print(f"Toplam maç: {len(M)} | özellikli: {len(D)} | {NEW} oynanan: {(M.season
 def fit_scaler(df): mu = df[FULL].mean(); sc = StandardScaler().fit(df[FULL].fillna(mu)); return lambda d: sc.transform(d[FULL].fillna(mu))
 def mlp(seed): return MLPClassifier(hidden_layer_sizes=HIDDEN, alpha=ALPHA, max_iter=600, random_state=seed)
 tr, te = D[D.season != NEW], D[D.season == NEW]
-tf = fit_scaler(tr); Pt = np.mean([mlp(s).fit(tf(tr), tr.y).predict_proba(tf(te)) for s in range(5)], 0)
-retro_acc = float((Pt.argmax(1) == te.y.values).mean()); retro_n = len(te); base_acc = float((te.y == 2).mean())
-print(f"Geriye dönük test ({NEW}, model sadece önceki sezonlarla eğitildi): {retro_acc:.3f} (n={retro_n}) | hep ev sahibi: {base_acc:.3f}")
+tf = fit_scaler(tr)
+test_models = [mlp(s).fit(tf(tr), tr.y) for s in range(5)]
+Pt = np.mean([m.predict_proba(tf(te)) for m in test_models], axis=0)
+test_pred = Pt.argmax(1)
+retro_acc = float((test_pred == te.y.values).mean())
+retro_bal_acc = float(balanced_accuracy_score(te.y, test_pred))
+retro_macro_f1 = float(f1_score(te.y, test_pred, labels=[0, 1, 2], average="macro", zero_division=0))
+retro_logloss = float(log_loss(te.y, Pt, labels=[0, 1, 2]))
+retro_cm = confusion_matrix(te.y, test_pred, labels=[0, 1, 2])
+retro_n = len(te); base_acc = float((te.y == 2).mean())
+print(
+    f"Geriye dönük test ({NEW}, model sadece önceki sezonlarla eğitildi): "
+    f"accuracy={retro_acc:.3f} | balanced_accuracy={retro_bal_acc:.3f} | "
+    f"macro_f1={retro_macro_f1:.3f} | log_loss={retro_logloss:.3f} "
+    f"(n={retro_n}) | hep ev sahibi={base_acc:.3f}"
+)
 sf = fit_scaler(D); models = [mlp(s).fit(sf(D), D.y) for s in range(10)]     # final: eldeki tüm veriyle
 
 # ------------------------------ 5) Sıradaki hafta tahminleri ------------------------------
@@ -121,8 +135,12 @@ pl["team"] = pl.team.replace(fix_name); pl["p_play"] = pl.apply(pplay, axis=1)
 lastp = P[P.season == NEW].sort_values("kickoff").groupby("element").agg(pr_min=("minutes", lambda x: x.tail(5).mean()), pr_pts=("pts", lambda x: x.tail(5).mean()))
 snap = pl.merge(lastp, left_on="player_id", right_index=True).dropna(subset=["pr_min"])
 def team_now(t):
-    c = snap[snap.team == t].sort_values(["pr_min", "pr_pts"], ascending=False).head(11); w = 1 + c.pr_pts.clip(lower=0)
-    return float((w * c.p_play).sum() / w.sum()), float((1 - c.p_play).sum()), c
+    # Eğitimdeki müsaitlik tanımıyla aynı ölçek: önceki beş maçtaki dakika ortalaması.
+    # Güncel sakatlık/ceza haberleri p_play alanında tutulur ve ayrı tabloda gösterilir.
+    c = snap[snap.team == t].sort_values(["pr_min", "pr_pts"], ascending=False).head(11).copy()
+    c["expected_play"] = (c.pr_min.clip(lower=0, upper=90) / 90).clip(0, 1)
+    w = 1 + c.pr_pts.clip(lower=0)
+    return float((w * c.expected_play).sum() / w.sum()), float((1 - c.expected_play).sum()), c
 idmap = clubs.set_index("club_id").name.replace(fix_name)
 nm = lambda v: idmap[v] if isinstance(v, (int, np.integer)) else fix_name.get(v, v)
 fx["kickoff_dt"] = pd.to_datetime(fx["kickoff_time"], utc=True, errors="coerce")
@@ -159,7 +177,14 @@ for r in preds:                                             # henüz başlamamı
         lg = lg[lg.mac != r["mac"]]; lg = pd.concat([lg, pd.DataFrame([{k: r[k] for k in lg.columns if k in r}])], ignore_index=True)
 lg["gercek"] = lg.gercek.fillna(""); lg["skor"] = lg.skor.fillna("")
 lg.to_csv(LOG, index=False)
-done = lg[lg.gercek != ""]; live_acc, live_n = (float((done.tahmin == done.gercek).mean()), len(done)) if len(done) else (None, 0)
+done = lg[lg.gercek != ""].copy()
+now = pd.Timestamp.now(tz="UTC")
+lg["tarih_dt"] = pd.to_datetime(lg["tarih"], utc=True, errors="coerce")
+pending_past = lg[(lg.gercek == "") & lg.tarih_dt.notna() & (lg.tarih_dt < now)].copy()
+pending_past_n = len(pending_past)
+live_acc, live_n = (float((done.tahmin == done.gercek).mean()), len(done)) if len(done) else (None, 0)
+data_age_days = max(0.0, (now - son_mac).total_seconds() / 86400) if pd.notna(son_mac) else float("inf")
+data_stale = data_age_days > 3
 
 # ------------------------------ 7) Form grafiği ------------------------------
 Lg = []
@@ -176,28 +201,190 @@ form_b64 = base64.b64encode(buf.getvalue()).decode()
 
 # ------------------------------ 8) HTML panel ------------------------------
 E = html.escape
-def bar(r): return (f'<div class="bar"><span class="h" style="width:{r.p_ev*100:.0f}%">{r.p_ev*100:.0f}</span><span class="d" style="width:{r.p_ber*100:.0f}%">{r.p_ber*100:.0f}</span>'
-                    f'<span class="a" style="width:{r.p_dep*100:.0f}%">{r.p_dep*100:.0f}</span></div>')
-tr_rows = "".join(f"<tr><td>{E(r.tarih)}</td><td class=t>{E(r.ev)}</td><td class=t>{E(r.dep)}</td><td>{bar(r)}</td><td><b>{E(r.tahmin)}</b></td></tr>" for r in PR.itertuples()) or "<tr><td colspan=5>Yaklaşan maç bulunamadı.</td></tr>"
-inj_rows = "".join(f"<tr><td>{E(r.takim)}</td><td>{E(r.oyuncu)}</td><td>{r.oynama_ihtimali*100:.0f}%</td><td>{E(str(r.haber))}</td></tr>" for r in INJ.itertuples()) or "<tr><td colspan=4>Kilit oyuncu eksiği yok.</td></tr>"
-hist_rows = "".join(f"<tr><td>{E(str(r.tarih)[:10])}</td><td class=t>{E(r.ev)} – {E(r.dep)}</td><td>{E(r.tahmin)}</td><td>{E(r.gercek)} ({E(str(r.skor))})</td><td>{'✓' if r.tahmin == r.gercek else '✗'}</td></tr>" for r in done.sort_values("tarih", ascending=False).head(20).itertuples())
-live_txt = f"%{live_acc*100:.1f} ({int((done.tahmin == done.gercek).sum())}/{live_n} maç)" if live_n else "Henüz sonuçlanan tahmin yok – ilk hafta sonuçları gelince burada görünecek."
+
+def bar(r):
+    return (
+        f'<div class="bar">'
+        f'<span class="h" style="width:{r.p_ev*100:.1f}%">{r.p_ev*100:.0f}</span>'
+        f'<span class="d" style="width:{r.p_ber*100:.1f}%">{r.p_ber*100:.0f}</span>'
+        f'<span class="a" style="width:{r.p_dep*100:.1f}%">{r.p_dep*100:.0f}</span>'
+        f'</div>'
+    )
+
+tr_rows = "".join(
+    f"<tr><td>{E(str(r.tarih))}</td><td class=t>{E(str(r.ev))}</td>"
+    f"<td class=t>{E(str(r.dep))}</td><td>{bar(r)}</td><td><b>{E(str(r.tahmin))}</b></td></tr>"
+    for r in PR.itertuples()
+) or '<tr><td colspan="5" class="empty">Şu anda bu veri akışında listelenecek gelecek maç bulunamadı.</td></tr>'
+
+inj_rows = "".join(
+    f"<tr><td class=t>{E(str(r.takim))}</td><td class=t>{E(str(r.oyuncu))}</td>"
+    f"<td>{r.oynama_ihtimali*100:.0f}%</td><td>{E(str(r.haber))}</td></tr>"
+    for r in INJ.itertuples()
+) or '<tr><td colspan="4" class="empty">Güncel kadro verisinde eksik oyuncu bildirimi bulunamadı.</td></tr>'
+
+hist_rows = "".join(
+    f"<tr><td>{E(str(r.tarih)[:10])}</td><td class=t>{E(str(r.ev))} – {E(str(r.dep))}</td>"
+    f"<td>{E(str(r.tahmin))}</td><td>{E(str(r.gercek))} ({E(str(r.skor))})</td>"
+    f'<td><span class="result {"ok" if r.tahmin == r.gercek else "bad"}">'
+    f'{"Doğru" if r.tahmin == r.gercek else "Yanlış"}</span></td></tr>'
+    for r in done.sort_values("tarih", ascending=False).head(20).itertuples()
+) or '<tr><td colspan="5" class="empty">Veri kaynağında henüz doğrulanmış tahmin sonucu yok.</td></tr>'
+
+pending_rows = "".join(
+    f"<tr><td>{E(str(r.tarih)[:16])}</td><td class=t>{E(str(r.ev))} – {E(str(r.dep))}</td>"
+    f"<td>{E(str(r.tahmin))}</td><td><span class='result wait'>Sonuç bekleniyor</span></td></tr>"
+    for r in pending_past.sort_values("tarih", ascending=False).head(12).itertuples()
+) or '<tr><td colspan="4" class="empty">Geçmiş tarihli, sonucu bekleyen tahmin bulunmuyor.</td></tr>'
+
+live_txt = (
+    f"%{live_acc*100:.1f} ({int((done.tahmin == done.gercek).sum())}/{live_n} maç)"
+    if live_n else "Henüz doğrulanmış tahmin sonucu yok"
+)
 stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
-page = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Premier Lig Maç Tahmini – YSA</title>
-<style>:root{{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#ddd;--h:#2a7;--d:#999;--a:#c55}}@media(prefers-color-scheme:dark){{:root{{--bg:#16181c;--fg:#eee;--mut:#aaa;--line:#333}}}}
-body{{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--fg);max-width:980px;margin:0 auto;padding:20px}}h1{{font-size:1.5rem}}h2{{margin-top:2rem;font-size:1.15rem;border-bottom:1px solid var(--line);padding-bottom:4px}}
-table{{border-collapse:collapse;width:100%;font-size:.9rem}}th,td{{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}}td.t{{text-align:left}}.wrap{{overflow-x:auto}}
-.bar{{display:flex;min-width:170px;height:20px;border-radius:4px;overflow:hidden;font-size:.72rem;color:#fff;line-height:20px}}.bar span{{text-align:center;overflow:hidden}}.h{{background:var(--h)}}.d{{background:var(--d)}}.a{{background:var(--a)}}
-.k{{display:flex;gap:12px;flex-wrap:wrap}}.card{{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:10px 14px}}.card b{{font-size:1.4rem;display:block}}small,.m{{color:var(--mut)}}img{{max-width:100%}}</style></head><body>
-<h1>⚽ Premier Lig Maç Sonucu Tahmini – Yapay Sinir Ağı</h1><p class=m>Son güncelleme: {stamp} · {NEW} sezonu, son işlenen maç: {son_mac.strftime('%d.%m.%Y')}</p>
-<div class=k><div class=card><small>Geriye dönük test ({NEW}, {retro_n} maç)</small><b>%{retro_acc*100:.1f}</b><small>Hep ev sahibi: %{base_acc*100:.1f}</small></div>
-<div class=card><small>Canlı doğruluk (bu panelin yaptığı tahminler)</small><b style="font-size:1.05rem">{live_txt}</b></div></div>
-<h2>Sıradaki hafta{(' (Hafta ' + str(PR.hafta.iloc[0]) + ')') if len(PR) else ''}</h2><div class=wrap><table><tr><th>Tarih (UTC)</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılık (ev % / ber. % / dep. %)</th><th>Tahmin</th></tr>{tr_rows}</table></div>
-<h2>Kilit oyuncu durumu (ilk 11 içinde, oynama ihtimali &lt; %100)</h2><div class=wrap><table><tr><th>Takım</th><th>Oyuncu</th><th>Oynama ihtimali</th><th>Haber</th></tr>{inj_rows}</table></div>
-<h2>Form grafiği</h2><img alt="Form grafiği" src="data:image/png;base64,{form_b64}">
-<h2>Son sonuçlanan tahminler</h2><div class=wrap><table><tr><th>Tarih</th><th>Maç</th><th>Tahmin</th><th>Gerçek</th><th></th></tr>{hist_rows or '<tr><td colspan=5>Henüz yok.</td></tr>'}</table></div>
-<h2>Yöntem ve sınırlar</h2><p><small>Model: 8 nöronlu tek gizli katmanlı MLP (10 modelin ortalaması). Girdiler: son 5 maçlık form (puan, gol, xG), Elo gücü, ilk 11 müsaitlik indeksi (sakatlık/ceza durumu), dinlenme süresi.
-Veriler: vaastav/Fantasy-Premier-League ve oladeeayo/pl-catalogue (açık veri). Eğitimde müsaitlik, maçta oynayan oyunculardan; tahminde ise güncel sakatlık/oynama ihtimalinden hesaplanır.
-Futbol sonuçları yüksek belirsizlik içerir; model beraberlikleri neredeyse hiç tahmin edemez. Bu sayfa eğitim amaçlıdır, bahis tavsiyesi değildir.</small></p></body></html>"""
+source_date = son_mac.strftime("%d.%m.%Y") if pd.notna(son_mac) else "Bilinmiyor"
+age_txt = f"{data_age_days:.1f} gün" if np.isfinite(data_age_days) else "Bilinmiyor"
+health_html = (
+    f'<div class="notice warn"><strong>Veri akışı gecikmeli</strong>'
+    f'<span>Güncel sezon verisinde son işlenen maç {source_date} ({age_txt} önce). '
+    f'{pending_past_n} geçmiş tarihli tahminin gerçek sonucu kaynak veride henüz görünmüyor. '
+    f'Bu nedenle canlı doğruluk oranı eksik kalabilir.</span></div>'
+    if data_stale or pending_past_n
+    else f'<div class="notice good"><strong>Veri akışı güncel</strong>'
+         f'<span>Son işlenen maç: {source_date}. Geçmiş tarihli sonuç bekleyen tahmin bulunmuyor.</span></div>'
+)
+
+cm_labels = ["Deplasman", "Beraberlik", "Ev sahibi"]
+cm_head = "".join(f"<th>{label}</th>" for label in cm_labels)
+cm_rows = "".join(
+    f"<tr><th>{cm_labels[i]}</th>" + "".join(f"<td>{int(retro_cm[i, j])}</td>" for j in range(3)) + "</tr>"
+    for i in range(3)
+)
+
+form_b64 = base64.b64encode(open(f"{CIKTI}/grafik_form.png", "rb").read()).decode()
+
+page = f"""<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Premier Lig Analitik | YSA Maç Tahmini</title>
+<style>
+:root{{--bg:#0b1220;--panel:#111c2f;--panel2:#17243a;--fg:#edf3fc;--mut:#9aabc2;--line:#263750;--accent:#68d5b2;--home:#35b58b;--draw:#8695ad;--away:#e29b72;--warn:#f0bc68}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:radial-gradient(ellipse at 15% 0%,#162743 0,transparent 42%),var(--bg);color:var(--fg);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}}
+main{{max-width:1180px;margin:0 auto;padding:28px 22px 60px}}
+header{{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}}
+.eyebrow{{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800}}
+h1{{font-size:clamp(26px,4vw,40px);line-height:1.12;margin:7px 0 8px;letter-spacing:-.04em}}
+.sub{{color:var(--mut);margin:0;font-size:13px}}
+.pill{{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#101b2d;padding:8px 12px;border-radius:999px;color:var(--mut);font-size:12px;white-space:nowrap}}
+.dot{{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}}
+.notice{{padding:14px 16px;border:1px solid var(--line);border-radius:14px;display:flex;gap:14px;flex-direction:column;margin:18px 0 22px;background:var(--panel)}}
+.notice strong{{font-size:13px}}.notice span{{font-size:13px;color:var(--mut)}}
+.notice.warn{{border-color:#75582d;background:linear-gradient(120deg,#2c2418,#151e2c)}}.notice.warn strong{{color:var(--warn)}}
+.notice.good strong{{color:var(--accent)}}
+.metrics{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}}
+.card,.section{{background:linear-gradient(145deg,var(--panel),#0f192a);border:1px solid var(--line);border-radius:16px}}
+.card{{padding:17px 18px;min-height:112px}}
+.card .label{{color:var(--mut);font-size:12px}}
+.card .value{{font-size:30px;font-weight:800;letter-spacing:-.04em;margin:4px 0}}
+.card .hint{{font-size:11px;color:var(--mut)}}
+.section{{padding:20px;margin:18px 0}}
+.section-head{{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:14px}}
+h2{{font-size:18px;letter-spacing:-.02em;margin:0 0 4px}}
+.desc{{font-size:12px;color:var(--mut);margin:0}}
+.badge{{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:5px 9px;color:var(--mut);white-space:nowrap}}
+.table-wrap{{width:100%;overflow:auto}}
+table{{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}}
+th,td{{padding:12px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}}
+th{{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}}
+td.t{{text-align:left;font-weight:650}}
+tr:last-child td,tr:last-child th{{border-bottom:0}}
+.bar{{display:flex;min-width:190px;height:24px;overflow:hidden;border-radius:7px;background:#263750;font-size:11px;font-weight:750;color:#09111d;line-height:24px}}
+.bar span{{display:block;text-align:center;min-width:0;overflow:hidden;white-space:nowrap}}
+.h{{background:var(--home)}}.d{{background:var(--draw);color:#101827}}.a{{background:var(--away)}}
+.legend{{display:flex;gap:15px;flex-wrap:wrap;color:var(--mut);font-size:11px;margin-top:10px}}
+.legend i{{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:5px}}
+.grid2{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+.chart{{width:100%;height:auto;display:block;border-radius:12px;background:#fff;padding:8px}}
+.result{{font-size:11px;font-weight:750;border-radius:999px;padding:5px 8px}}
+.result.ok{{color:#7ae0b8;background:#123c35}}.result.bad{{color:#f2a18c;background:#48251f}}.result.wait{{color:#f0bc68;background:#3a2c19}}
+.empty{{color:var(--mut);padding:20px}}
+.search{{background:#0b1526;color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:8px 11px;width:min(250px,100%);outline:none}}
+.matrix{{max-width:640px}}.matrix table{{min-width:0}}
+.matrix td{{font-weight:800;font-size:16px}}
+.method{{color:var(--mut);font-size:13px;max-width:950px}}
+footer{{color:#70819a;font-size:11px;padding:12px 2px}}
+@media(max-width:800px){{.metrics{{grid-template-columns:repeat(2,minmax(0,1fr))}}.grid2{{grid-template-columns:1fr}}header{{display:block}}header .pill{{margin-top:14px}}}}
+@media(max-width:460px){{main{{padding:20px 13px 40px}}.metrics{{gap:8px}}.card{{padding:13px;min-height:100px}}.card .value{{font-size:25px}}.section{{padding:14px}}.section-head{{display:block}}.section-head .badge,.section-head .search{{display:inline-block;margin-top:10px}}}}
+</style>
+</head>
+<body><main>
+<header>
+ <div><div class="eyebrow">Yapay sinir ağı · Spor analitiği</div>
+ <h1>Premier Lig Maç Tahmini</h1>
+ <p class="sub">Gelecek fikstür, olasılık dağılımı ve model performansı tek panelde.</p></div>
+ <div class="pill"><span class="dot"></span> Son üretim: {stamp}</div>
+</header>
+{health_html}
+<div class="metrics">
+ <div class="card"><div class="label">Test doğruluğu</div><div class="value">%{retro_acc*100:.1f}</div><div class="hint">{retro_n} maç · geçmiş sezonlarla eğitim</div></div>
+ <div class="card"><div class="label">Dengeli doğruluk</div><div class="value">%{retro_bal_acc*100:.1f}</div><div class="hint">Üç sonuç sınıfının ortalama başarısı</div></div>
+ <div class="card"><div class="label">Macro F1</div><div class="value">{retro_macro_f1:.3f}</div><div class="hint">Sınıf bazında precision / recall dengesi</div></div>
+ <div class="card"><div class="label">Ev sahibi baseline</div><div class="value">%{base_acc*100:.1f}</div><div class="hint">Her maça ev sahibi kazanır demek</div></div>
+</div>
+
+<section class="section">
+ <div class="section-head"><div><h2>Yaklaşan maçlar</h2><p class="desc">En yakın oynanmamış maç haftasının tahminleri · saatler UTC</p></div>
+ <span class="badge">{len(PR)} maç listeleniyor</span></div>
+ <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılıklar</th><th>En yüksek olasılık</th></tr></thead><tbody>{tr_rows}</tbody></table></div>
+ <div class="legend"><span><i style="background:var(--home)"></i>Ev sahibi</span><span><i style="background:var(--draw)"></i>Beraberlik</span><span><i style="background:var(--away)"></i>Deplasman</span></div>
+</section>
+
+<div class="grid2">
+ <section class="section">
+  <div class="section-head"><div><h2>Kadro / sakatlık notları</h2><p class="desc">Veri kaynağının bildirdiği oynama ihtimalleri</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Takım</th><th>Oyuncu</th><th>Oynama ihtimali</th><th>Not</th></tr></thead><tbody>{inj_rows}</tbody></table></div>
+ </section>
+ <section class="section">
+  <div class="section-head"><div><h2>Model hata matrisi</h2><p class="desc">Satır: gerçek sonuç · sütun: model tahmini</p></div></div>
+  <div class="matrix table-wrap"><table><thead><tr><th>Gerçek / Tahmin</th>{cm_head}</tr></thead><tbody>{cm_rows}</tbody></table></div>
+  <p class="desc" style="margin-top:12px">Log-loss: {retro_logloss:.3f}. Daha düşük değer, olasılık tahminlerinin daha iyi olduğunu gösterir.</p>
+ </section>
+</div>
+
+<section class="section">
+ <div class="section-head"><div><h2>Takım form grafiği</h2><p class="desc">{NEW} sezonunda en çok puan toplayan altı takımın son beş maç formu</p></div></div>
+ <img class="chart" alt="Premier Lig takım form grafiği" src="data:image/png;base64,{form_b64}">
+</section>
+
+<section class="section">
+ <div class="section-head"><div><h2>Tahmin geçmişi</h2><p class="desc">Sonuçları veri kaynağında yayımlanmış tahminler</p></div>
+ <input class="search" id="historySearch" type="search" placeholder="Takım veya maç ara..." oninput="filterHistory()"></div>
+ <div class="table-wrap"><table id="historyTable"><thead><tr><th>Tarih</th><th>Maç</th><th>Tahmin</th><th>Gerçek sonuç</th><th>Durum</th></tr></thead><tbody>{hist_rows}</tbody></table></div>
+</section>
+
+<section class="section">
+ <div class="section-head"><div><h2>Sonucu henüz alınamayan tahminler</h2><p class="desc">Başlama zamanı geçmiş, ancak veri kaynağında skor görünmeyen maçlar</p></div><span class="badge">{pending_past_n} kayıt</span></div>
+ <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Maç</th><th>Model tahmini</th><th>Durum</th></tr></thead><tbody>{pending_rows}</tbody></table></div>
+</section>
+
+<section class="section">
+ <h2>Model ve veri yöntemi</h2>
+ <p class="method">Model, 8 nöronlu tek gizli katmanlı bir MLP sınıflandırıcısının 10 farklı başlangıçla eğitilmiş modellerinin olasılık ortalamasını kullanır. Girdiler; takımların son beş maçtaki puan, gol ve beklenen gol performansı, Elo güç farkı, dinlenme süresi ve önceki maçlardaki dakika ortalamasından türetilen kadro devamlılığı göstergeleridir. Güncel sakatlık ve ceza haberleri ayrı tabloda gösterilir; modelin tarihsel müsaitlik değişkeniyle aynı ölçekte olmadığı için doğrudan modele verilmez.</p>
+ <p class="method">Test, {NEW} sezonundaki {retro_n} maç üzerinde; eğitim ise yalnızca önceki sezonlarda yapılmıştır. Bu tek dönem testi gelecekte aynı başarının garanti olduğu anlamına gelmez. Özellikle beraberlik sınıfında hatalar oluşabilir. Veri kaynakları: vaastav/Fantasy-Premier-League ve oladeeayo/pl-catalogue. Kaynak verinin gecikmesi durumunda panel tahmin geçmişini eksik gösterebilir. Uygulama eğitim ve karar desteği amaçlıdır; bahis önerisi değildir.</p>
+</section>
+<footer>Veri kaynağındaki son işlenen maç: {source_date} · Model güncelleme zamanı: {stamp} · Olasılıklar kesin sonuç vaadi değildir.</footer>
+</main>
+<script>
+function filterHistory() {{
+ const q = document.getElementById("historySearch").value.toLocaleLowerCase("tr-TR");
+ document.querySelectorAll("#historyTable tbody tr").forEach(row => {{
+   row.style.display = row.innerText.toLocaleLowerCase("tr-TR").includes(q) ? "" : "none";
+ }});
+}}
+</script>
+</body></html>"""
 open(f"{CIKTI}/index.html", "w", encoding="utf-8").write(page)
-print("Tamam: docs/index.html güncellendi.")
+print("Dashboard V3 generated.")
