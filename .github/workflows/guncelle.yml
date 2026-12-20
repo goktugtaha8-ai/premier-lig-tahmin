@@ -3,6 +3,13 @@ on:
   schedule:
     - cron: "0 6 * * *"      # her gün 06:00 UTC (09:00 TSİ)
   workflow_dispatch:          # elle de çalıştırılabilir
+  push:
+    branches:
+      - main
+    paths:
+      - "guncelle.py"
+      - "requirements.txt"
+      - ".github/workflows/guncelle.yml"
 permissions:
   contents: write
 jobs:
