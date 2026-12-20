@@ -168,9 +168,52 @@ LOG = f"{CIKTI}/tahmin_gecmisi.csv"
 lg = pd.read_csv(LOG, dtype={"gercek": str, "skor": str}) if os.path.exists(LOG) else pd.DataFrame(columns=["mac", "hafta", "tarih", "ev", "dep", "p_ev", "p_ber", "p_dep", "tahmin", "gercek", "skor"])
 lg["gercek"] = lg.gercek.fillna("")
 res = {f"{r.season}|{r.home_team}|{r.away_team}": (r.hg, r.ag) for r in M.itertuples()}
+
+# Oyuncu/FPL akışından bağımsız ikinci sonuç kaynağı:
+# Bu kaynak yalnızca önceden üretilmiş tahminleri skorla doğrular; model girdilerini veya eğitim verisini değiştirmez.
+RESULTS_URL = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv"
+result_source_name = "open-matchday"
+result_source_date = "Bilinmiyor"
+external_result_count = 0
+external_verified_n = 0
+external_results = {}
+try:
+    ext = pd.read_csv(RESULTS_URL)
+    needed = {"date", "home", "away", "ft_home", "ft_away"}
+    if not needed.issubset(ext.columns):
+        raise ValueError(f"Sonuç kaynağında beklenen sütunlar yok: {sorted(needed - set(ext.columns))}")
+    ext["ft_home"] = pd.to_numeric(ext["ft_home"], errors="coerce")
+    ext["ft_away"] = pd.to_numeric(ext["ft_away"], errors="coerce")
+    ext["date_dt"] = pd.to_datetime(ext["date"], errors="coerce")
+    played_ext = ext.dropna(subset=["ft_home", "ft_away", "date_dt", "home", "away"]).copy()
+    result_source_date = played_ext["date_dt"].max().strftime("%d.%m.%Y") if len(played_ext) else "Bilinmiyor"
+    external_result_count = len(played_ext)
+    aliases = {
+        "Coventry": "Coventry City",
+        "Hull": "Hull City",
+        "Ipswich Town": "Ipswich",
+        "Nottingham Forest": "Nott'm Forest",
+        "Nottingham": "Nott'm Forest",
+        "Manchester City": "Man City",
+        "Manchester United": "Man Utd",
+        "Tottenham": "Spurs",
+        "Tottenham Hotspur": "Spurs",
+    }
+    for r in played_ext.itertuples():
+        h = aliases.get(str(r.home).strip(), str(r.home).strip())
+        a = aliases.get(str(r.away).strip(), str(r.away).strip())
+        external_results[f"{NEW}|{h}|{a}"] = (int(r.ft_home), int(r.ft_away))
+    res.update(external_results)
+except Exception as exc:
+    print(f"İkincil sonuç kaynağı kullanılamadı; ana veriyle devam ediliyor: {exc}")
+
 for i, r in lg.iterrows():                                   # biten maçların gerçek sonucunu doldur
     if not r.gercek and r.mac in res:
-        hg, ag = res[r.mac]; lg.loc[i, "gercek"] = "Ev Sahibi" if hg > ag else ("Beraberlik" if hg == ag else "Deplasman"); lg.loc[i, "skor"] = f"{int(hg)}-{int(ag)}"
+        hg, ag = res[r.mac]
+        lg.loc[i, "gercek"] = "Ev Sahibi" if hg > ag else ("Beraberlik" if hg == ag else "Deplasman")
+        lg.loc[i, "skor"] = f"{int(hg)}-{int(ag)}"
+        if r.mac in external_results:
+            external_verified_n += 1
 now = pd.Timestamp.now(tz="UTC")
 for r in preds:                                             # henüz başlamamış maçlar için tahmini (yeniden) yaz
     if pd.Timestamp(r["tarih"], tz="UTC") > now and not ((lg.mac == r["mac"]) & (lg.gercek != "")).any():
@@ -182,7 +225,11 @@ now = pd.Timestamp.now(tz="UTC")
 lg["tarih_dt"] = pd.to_datetime(lg["tarih"], utc=True, errors="coerce")
 pending_past = lg[(lg.gercek == "") & lg.tarih_dt.notna() & (lg.tarih_dt < now)].copy()
 pending_past_n = len(pending_past)
-live_acc, live_n = (float((done.tahmin == done.gercek).mean()), len(done)) if len(done) else (None, 0)
+live_correct = int((done.tahmin == done.gercek).sum()) if len(done) else 0
+live_acc, live_n = (float(live_correct / len(done)), len(done)) if len(done) else (None, 0)
+live_value = f"%{live_acc*100:.1f}" if live_acc is not None else "—"
+live_hint = f"{live_correct}/{live_n} doğrulanmış tahmin" if live_n else "Henüz doğrulanmış sonuç yok"
+result_source_href = "https://github.com/oladeeayo/open-matchday"
 data_age_days = max(0.0, (now - son_mac).total_seconds() / 86400) if pd.notna(son_mac) else float("inf")
 data_stale = data_age_days > 3
 
@@ -245,13 +292,15 @@ stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%d.%m.%Y %H:%M UT
 source_date = son_mac.strftime("%d.%m.%Y") if pd.notna(son_mac) else "Bilinmiyor"
 age_txt = f"{data_age_days:.1f} gün" if np.isfinite(data_age_days) else "Bilinmiyor"
 health_html = (
-    f'<div class="notice warn"><strong>Veri akışı gecikmeli</strong>'
-    f'<span>Güncel sezon verisinde son işlenen maç {source_date} ({age_txt} önce). '
-    f'{pending_past_n} geçmiş tarihli tahminin gerçek sonucu kaynak veride henüz görünmüyor. '
-    f'Bu nedenle canlı doğruluk oranı eksik kalabilir.</span></div>'
+    f'<div class="notice warn"><strong>Model verisi ve skor doğrulaması ayrı akışlardan geliyor</strong>'
+    f'<span>Modelin form/oyuncu veri akışında son işlenen maç {source_date} ({age_txt} önce). '
+    f'<a href="{result_source_href}" target="_blank" rel="noopener">open-matchday</a> sonuç akışı ise '
+    f'{result_source_date} tarihine kadar {external_result_count} tamamlanmış maç sağladı ve '
+    f'{external_verified_n} tahmin sonucunu ayrıca doğruladı. {pending_past_n} geçmiş tarihli tahmin hâlâ sonuç bekliyor. '
+    f'İkincil skor kaynağı model eğitim girdilerini değiştirmez.</span></div>'
     if data_stale or pending_past_n
-    else f'<div class="notice good"><strong>Veri akışı güncel</strong>'
-         f'<span>Son işlenen maç: {source_date}. Geçmiş tarihli sonuç bekleyen tahmin bulunmuyor.</span></div>'
+    else f'<div class="notice good"><strong>Veri akışı kontrol edildi</strong>'
+         f'<span>Model veri son tarihi: {source_date}. Skor doğrulama kaynağı: {result_source_date}.</span></div>'
 )
 
 cm_labels = ["Deplasman", "Beraberlik", "Ev sahibi"]
@@ -284,7 +333,7 @@ h1{{font-size:clamp(26px,4vw,40px);line-height:1.12;margin:7px 0 8px;letter-spac
 .notice strong{{font-size:13px}}.notice span{{font-size:13px;color:var(--mut)}}
 .notice.warn{{border-color:#75582d;background:linear-gradient(120deg,#2c2418,#151e2c)}}.notice.warn strong{{color:var(--warn)}}
 .notice.good strong{{color:var(--accent)}}
-.metrics{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}}
+.metrics{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}}
 .card,.section{{background:linear-gradient(145deg,var(--panel),#0f192a);border:1px solid var(--line);border-radius:16px}}
 .card{{padding:17px 18px;min-height:112px}}
 .card .label{{color:var(--mut);font-size:12px}}
@@ -332,6 +381,7 @@ footer{{color:#70819a;font-size:11px;padding:12px 2px}}
  <div class="card"><div class="label">Test doğruluğu</div><div class="value">%{retro_acc*100:.1f}</div><div class="hint">{retro_n} maç · geçmiş sezonlarla eğitim</div></div>
  <div class="card"><div class="label">Dengeli doğruluk</div><div class="value">%{retro_bal_acc*100:.1f}</div><div class="hint">Üç sonuç sınıfının ortalama başarısı</div></div>
  <div class="card"><div class="label">Macro F1</div><div class="value">{retro_macro_f1:.3f}</div><div class="hint">Sınıf bazında precision / recall dengesi</div></div>
+ <div class="card"><div class="label">Canlı tahmin doğruluğu</div><div class="value">{live_value}</div><div class="hint">{live_hint}</div></div>
  <div class="card"><div class="label">Ev sahibi baseline</div><div class="value">%{base_acc*100:.1f}</div><div class="hint">Her maça ev sahibi kazanır demek</div></div>
 </div>
 
@@ -373,9 +423,9 @@ footer{{color:#70819a;font-size:11px;padding:12px 2px}}
 <section class="section">
  <h2>Model ve veri yöntemi</h2>
  <p class="method">Model, 8 nöronlu tek gizli katmanlı bir MLP sınıflandırıcısının 10 farklı başlangıçla eğitilmiş modellerinin olasılık ortalamasını kullanır. Girdiler; takımların son beş maçtaki puan, gol ve beklenen gol performansı, Elo güç farkı, dinlenme süresi ve önceki maçlardaki dakika ortalamasından türetilen kadro devamlılığı göstergeleridir. Güncel sakatlık ve ceza haberleri ayrı tabloda gösterilir; modelin tarihsel müsaitlik değişkeniyle aynı ölçekte olmadığı için doğrudan modele verilmez.</p>
- <p class="method">Test, {NEW} sezonundaki {retro_n} maç üzerinde; eğitim ise yalnızca önceki sezonlarda yapılmıştır. Bu tek dönem testi gelecekte aynı başarının garanti olduğu anlamına gelmez. Özellikle beraberlik sınıfında hatalar oluşabilir. Veri kaynakları: vaastav/Fantasy-Premier-League ve oladeeayo/pl-catalogue. Kaynak verinin gecikmesi durumunda panel tahmin geçmişini eksik gösterebilir. Uygulama eğitim ve karar desteği amaçlıdır; bahis önerisi değildir.</p>
+ <p class="method">Test, {NEW} sezonundaki {retro_n} maç üzerinde; eğitim ise yalnızca önceki sezonlarda yapılmıştır. Bu tek dönem testi gelecekte aynı başarının garanti olduğu anlamına gelmez. Özellikle beraberlik sınıfında hatalar oluşabilir. Oyuncu ve model girdileri için vaastav/Fantasy-Premier-League ile oladeeayo/pl-catalogue; tamamlanmış maçların tahmin günlüğünü doğrulamak için ayrıca open-matchday sonuç CSV'si kullanılır. İkincil sonuç akışı geçmiş skor etiketlerini kontrol eder, modelin tarihsel özelliklerini veya eğitim setini değiştirmez. Uygulama eğitim ve karar desteği amaçlıdır; bahis önerisi değildir.</p>
 </section>
-<footer>Veri kaynağındaki son işlenen maç: {source_date} · Model güncelleme zamanı: {stamp} · Olasılıklar kesin sonuç vaadi değildir.</footer>
+<footer>Model özellik akışındaki son işlenen maç: {source_date} · Skor doğrulama akışındaki son maç: {result_source_date} · Model güncelleme zamanı: {stamp} · Olasılıklar kesin sonuç vaadi değildir.</footer>
 </main>
 <script>
 function filterHistory() {{

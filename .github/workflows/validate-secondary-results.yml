@@ -1,0 +1,42 @@
+name: Validate secondary result verification
+on:
+  push:
+    branches:
+      - feature/secondary-result-verification
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Syntax check
+        run: python -m py_compile guncelle.py
+      - name: Run full data and model pipeline
+        run: python guncelle.py
+      - name: Validate predictions and result reconciliation
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          p = pd.read_csv("docs/siradaki_hafta_tahminleri.csv")
+          now = pd.Timestamp.now(tz="UTC").tz_localize(None)
+          dates = pd.to_datetime(p["tarih"], errors="coerce")
+          assert dates.notna().all()
+          assert (dates > now).all(), "Past or live fixtures found"
+          assert p[["p_ev", "p_ber", "p_dep"]].notna().all().all()
+          assert ((p[["p_ev", "p_ber", "p_dep"]].sum(axis=1) - 1).abs() < 0.01).all()
+          h = pd.read_csv("docs/tahmin_gecmisi.csv")
+          confirmed = h["gercek"].fillna("").astype(str).str.len().gt(0).sum()
+          assert confirmed > 0, "No historical prediction was reconciled with a match result"
+          page = Path("docs/index.html").read_text(encoding="utf-8")
+          for item in ["Canlı tahmin doğruluğu", "open-matchday", "Model hata matrisi",
+                       "Sonucu henüz alınamayan tahminler"]:
+              assert item in page, f"Dashboard section missing: {item}"
+          print(f"Validated {len(p)} upcoming fixtures; {confirmed} prediction outcomes reconciled.")
+          PY
