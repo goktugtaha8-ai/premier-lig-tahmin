@@ -1,0 +1,37 @@
+name: Validate pre-match fixes
+on:
+  push:
+    branches:
+      - fix/pre-match-availability-and-fixture-filter
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Syntax check
+        run: python -m py_compile guncelle.py
+      - name: Run full pipeline
+        run: python guncelle.py
+      - name: Validate upcoming fixtures
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          p = Path("docs/siradaki_hafta_tahminleri.csv")
+          d = pd.read_csv(p)
+          now = pd.Timestamp.now(tz="UTC").tz_localize(None)
+          dates = pd.to_datetime(d["tarih"], errors="coerce")
+          assert dates.notna().all(), "Invalid kickoff dates"
+          assert (dates > now).all(), "Past or live fixtures remain in upcoming predictions"
+          assert len(d) > 0, "No upcoming fixtures produced"
+          assert d[["p_ev", "p_ber", "p_dep"]].notna().all().all()
+          assert ((d[["p_ev", "p_ber", "p_dep"]].sum(axis=1) - 1).abs() < 0.01).all()
+          print(f"Validated {len(d)} future fixtures; probability rows sum to 1.")
+          PY
