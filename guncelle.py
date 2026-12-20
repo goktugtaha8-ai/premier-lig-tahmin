@@ -58,9 +58,13 @@ P["pr_min"] = grp.minutes.transform(lambda x: x.shift(1).rolling(5, min_periods=
 P["pr_pts"] = grp.pts.transform(lambda x: x.shift(1).rolling(5, min_periods=1).mean())
 P["played"] = (P.minutes > 0).astype(float)
 def core_avail(d):
-    c = d.dropna(subset=["pr_min"]).sort_values(["pr_min", "pr_pts"], ascending=False).head(11)
+    # Maç öncesi müsaitlik tahmini: yalnızca önceki 5 maçın dakika ortalaması kullanılır.
+    # Tahmin edilen maçta oyuncunun gerçekten oynayıp oynamadığı (minutes/played) kullanılmaz.
+    c = d.dropna(subset=["pr_min"]).sort_values(["pr_min", "pr_pts"], ascending=False).head(11).copy()
     if len(c) < 11: return np.nan, np.nan
-    w = 1 + c.pr_pts.clip(lower=0); return float((w * c.played).sum() / w.sum()), float((1 - c.played).sum())
+    c["expected_play"] = (c.pr_min.clip(lower=0, upper=90) / 90).clip(0, 1)
+    w = 1 + c.pr_pts.clip(lower=0)
+    return float((w * c.expected_play).sum() / w.sum()), float((1 - c.expected_play).sum())
 rows_ = []
 for (key, team), d in P.groupby(["key", "team"]):
     a, m = core_avail(d); r = d.iloc[0]
@@ -121,7 +125,11 @@ def team_now(t):
     return float((w * c.p_play).sum() / w.sum()), float((1 - c.p_play).sum()), c
 idmap = clubs.set_index("club_id").name.replace(fix_name)
 nm = lambda v: idmap[v] if isinstance(v, (int, np.integer)) else fix_name.get(v, v)
-nxt = fx[fx.finished != True].sort_values("kickoff_time"); preds, inj = [], []
+fx["kickoff_dt"] = pd.to_datetime(fx["kickoff_time"], utc=True, errors="coerce")
+now_utc = pd.Timestamp.now(tz="UTC")
+finished = fx["finished"].astype(str).str.strip().str.lower().isin(["true", "1", "yes"])
+nxt = fx[(~finished) & fx.kickoff_dt.notna() & (fx.kickoff_dt > now_utc)].sort_values("kickoff_dt")
+preds, inj = [], []
 if len(nxt):
     gwn = int(nxt.gw.iloc[0]); nxt = nxt[nxt.gw == gwn]
     for _, r in nxt.iterrows():
