@@ -11,3 +11,6 @@ Test oranları kategori seçimine girdiği için ana seçimin bağımsız perfor
 experiment.py, analiz_veri_seti.csv içinde bulunan 2022-23 ve 2023-24 maçlarıyla başlar. 2024-25 ve 2025-26 döneminde pazartesi UTC başlangıcında bilgiyi dondurur. Takım adları ve önceki skorlardan özellik üretir. Aynı hafta içinde sonuçlar modele girmez. Kapsam CSV'de yer alan maçlarla sınırlıdır. 2026-27 kullanılmaz.
 
 Deney MLP'si basitleştirilmiş, kalibrasyonsuz bir karşılaştırma modelidir. Canlı sistemin beş hedefli kalibre edilmiş MLP sonuçlarıyla birleştirilmez. Her salı aynı protokol tekrarlanır, tahmin arşivi değişmez. Poisson, lojistik regresyon, Random Forest, XGBoost, eşit ağırlıklı ortalama ve çoğunluk karşılaştırmaları araştırma amaçlıdır. Güncel sakatlık haberleri sadece bilgi amaçlıdır.
+
+## Maç Tahmini · Ek YSA deneyleri
+Aynı 13 girdide RBF için 24 K-means merkezi ve σ=2, PNN ve GRNN için σ=1,5 önceden sabitlendi. PNN sınıf önselleri geçmiş frekanslara dayanır. GRNN ev ve deplasman gollerini ayrı hesaplar. Hatalar geçmiş gol ortalamasıyla karşılaştırılır. SOM yalnızca 2025-26 örnekleminde atılan ve yenilen gol ile puan ortalamalarını kullanır. 2×2 harita 100 tur eğitilir. Düğümler sıralama değildir. Canlı seçime ve tarihsel tahmin girdilerine dahil edilmez.
