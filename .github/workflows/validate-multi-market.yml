@@ -1,0 +1,43 @@
+name: Validate multi-market predictions
+on:
+  push:
+    branches:
+      - feature/multi-market-predictions
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Python syntax
+        run: python -m py_compile guncelle.py
+      - name: Run full data and model pipeline
+        run: python guncelle.py
+      - name: Validate all prediction tasks
+        run: |
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from pathlib import Path
+          metrics = json.loads(Path('docs/tahmin_metrikleri.json').read_text(encoding='utf-8'))
+          expected = {'over25', 'btts', 'home_goal', 'away_goal'}
+          tasks = metrics['additional_prediction_tasks']
+          assert set(tasks) == expected, tasks.keys()
+          for key, item in tasks.items():
+              for metric in ['accuracy', 'majority_baseline_accuracy', 'brier_score', 'log_loss', 'positive_recall']:
+                  assert 0 <= item[metric] <= 1, (key, metric, item[metric])
+          fixtures = pd.read_csv('docs/siradaki_hafta_tahminleri.csv')
+          for col in ['p_over25', 'p_btts', 'p_home_goal', 'p_away_goal']:
+              assert col in fixtures.columns, f'Missing {col}'
+              assert fixtures[col].between(0, 1).all(), col
+          page = Path('docs/index.html').read_text(encoding='utf-8')
+          for phrase in ['Ek tahmin modelleri', 'Gol tahminleri', 'Karşılıklı gol']:
+              assert phrase in page, phrase
+          print('Validated four binary MLP tasks, metrics, upcoming predictions and dashboard.')
+          PY
