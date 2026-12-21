@@ -16,10 +16,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    outputs:
-      index: ${{ steps.digest.outputs.index }}
     permissions:
       contents: write
+      pages: write
     env:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
@@ -46,27 +45,15 @@ jobs:
           fi
       - id: digest
         run: echo "index=$(sha256sum docs/index.html | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-  publish:
-    needs: guncelle
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment
-      - name: Yayınlanan sayfayı karşılaştır
+      - name: Pages dalından yayını yenile ve canlı HTML ile karşılaştır
         env:
-          EXPECTED: ${{ needs.guncelle.outputs.index }}
-          SITE: ${{ steps.deployment.outputs.page_url }}
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ steps.digest.outputs.index }}
         run: |
-          for attempt in {1..10}; do
+          SITE=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq 'select(.source.branch=="main" and .source.path=="/docs") | .html_url')
+          test -n "$SITE"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..12}; do
             if curl -fsSL --max-time 20 "$SITE?rev=$EXPECTED" -o "$RUNNER_TEMP/live.html" &&
                echo "$EXPECTED  $RUNNER_TEMP/live.html" | sha256sum -c -; then
               exit 0

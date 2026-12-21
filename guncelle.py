@@ -201,7 +201,8 @@ res = {f"{r.season}|{r.home_team}|{r.away_team}": (r.hg, r.ag) for r in M.itertu
 
 # Oyuncu/FPL akışından bağımsız ikinci sonuç kaynağı:
 # Bu kaynak yalnızca önceden üretilmiş tahminleri skorla doğrular; model girdilerini veya eğitim verisini değiştirmez.
-RESULTS_URL = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv"
+season_code = NEW[2:4] + NEW[-2:]
+RESULTS_URL = f"https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_{season_code}.csv"
 result_source_name = "open-matchday"
 result_source_date = "Bilinmiyor"
 external_result_count = 0
@@ -214,8 +215,10 @@ try:
         raise ValueError(f"Sonuç kaynağında beklenen sütunlar yok: {sorted(needed - set(ext.columns))}")
     ext["ft_home"] = pd.to_numeric(ext["ft_home"], errors="coerce")
     ext["ft_away"] = pd.to_numeric(ext["ft_away"], errors="coerce")
-    ext["date_dt"] = pd.to_datetime(ext["date"], errors="coerce")
+    ext["date_dt"] = pd.to_datetime(ext["date"], errors="coerce", utc=True)
     played_ext = ext.dropna(subset=["ft_home", "ft_away", "date_dt", "home", "away"]).copy()
+    goals = played_ext[["ft_home","ft_away"]]
+    played_ext = played_ext[(played_ext.date_dt <= now_utc) & (goals.ge(0) & goals.mod(1).eq(0)).all(axis=1)]
     result_source_date = played_ext["date_dt"].max().strftime("%d.%m.%Y") if len(played_ext) else "Bilinmiyor"
     external_result_count = len(played_ext)
     aliases = {
@@ -301,7 +304,9 @@ if len(nxt):
 
 history = update(archive_path, cards, results)
 saved = {key(r): r for r in history}
-if len(cards) != len(nxt) or any(key(c) not in saved for c in cards):
+publish_at = pd.Timestamp.now(tz="UTC")
+cards = [c for c in cards if pd.Timestamp(c["kickoff"]) > publish_at]
+if len(cards) != int((nxt.kickoff_dt > publish_at).sum()) or any(key(c) not in saved for c in cards):
     raise RuntimeError("Fikstür ve tahmin sayıları uyuşmuyor")
 cards = [dict(saved[key(c)], kickoff=c["kickoff"], gw=c["gw"]) for c in cards if key(c) in saved]
 for c in cards:
