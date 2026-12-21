@@ -26,3 +26,7 @@ for name, report in reports.items():
     print(name, {k: report[k] for k in ("test_rows","accuracy","baseline","logistic_accuracy","collapsed","log_loss")})
 for card in cards:
     print(card["home"], card["away"], card["main"], card["confidence"], max(card["probs"][card["main"]]))
+
+assert "YSA Laboratuvarı" in page and page.count("<polyline ") == 15
+assert page.count("Tüm olasılıklar") == len(cards)
+assert all(len(report["training_loss"]) == 3 for report in reports.values())

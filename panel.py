@@ -30,6 +30,75 @@ def choice(card, key):
     return escape(str(labels[index])), chances[index]
 
 
+def standings(matches):
+    table = {}
+    for h, a, hg, ag in matches:
+        for team, gf, ga in ((h,hg,ag),(a,ag,hg)):
+            row = table.setdefault(team, [0,0,0,0,0,0,0,[]])
+            row[0] += 1
+            row[1 if gf > ga else 2 if gf == ga else 3] += 1
+            row[4] += int(gf)
+            row[5] += int(ga)
+            row[6] += 3 if gf > ga else int(gf == ga)
+            row[7].append("G" if gf > ga else "B" if gf == ga else "M")
+    return dict(sorted(table.items(), key=lambda item: (-item[1][6], item[1][5]-item[1][4], -item[1][4], item[0])))
+
+
+def badges(form):
+    return "".join(f'<span class="form {v}">{v}</span>' for v in form[-5:])
+
+
+def league(table):
+    if not table:
+        return "<p>Tamamlanmış maç verisi yok.</p>"
+    rows = ""
+    for i, (team, row) in enumerate(table.items(), 1):
+        cells = "".join(f"<td>{v}</td>" for v in row[:6])
+        rows += f"<tr><td>{i}</td><td>{escape(team)}</td>{cells}<td>{row[4]-row[5]:+}</td><td><b>{row[6]}</b></td><td>{badges(row[7])}</td></tr>"
+    return f"""<p>Modelin işlediği maçlardan hesaplanır. Puan cezaları dahil değildir. Son beş maç soldan sağa eskiden yeniye sıralanır.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AG</th><th>YG</th><th>AV</th><th>P</th><th>Form</th></tr></thead><tbody>{rows}</tbody></table></div>"""
+
+
+def distribution(card):
+    labels = {"result": (card["away"], "Beraberlik", card["home"]), "over25": ("Alt", "Üst")}
+    rows = []
+    for task, name in MARKETS.items():
+        parts = [f"{escape(label)} {pct(p)}" for label,p in zip(labels.get(task, ("Hayır","Evet")), card["probs"][task])]
+        rows.append(f"<p><b>{name}</b><br>{' · '.join(parts)}</p>")
+    return '<details><summary>Tüm olasılıklar</summary>'+''.join(rows)+'</details>'
+
+
+def laboratory(metrics):
+    output = []
+    for task, name in MARKETS.items():
+        report = metrics.get(task, {})
+        curves = report.get("training_loss")
+        if not curves:
+            continue
+        width, alpha, balanced, method = report["selected_config"]
+        maximum = max(max(c) for c in curves) or 1
+        length = max(len(c) for c in curves)
+        lines = ""
+        for curve, color in zip(curves, ("#72f7c1","#ffbc67","#aab6ff")):
+            points = " ".join(f"{i*300/max(length-1,1):.1f},{100-98*v/maximum:.2f}" for i,v in enumerate(curve))
+            lines += f'<polyline stroke="{color}" stroke-width="1.6" fill="none" points="{points}"/>'
+        matrix = "".join("<tr>"+"".join(f"<td>{v}</td>" for v in row)+"</tr>" for row in report["confusion_matrix"])
+        order = "Deplasman, beraberlik, ev sahibi" if task == "result" else "Hayır, evet"
+        trials = ""
+        for trial in report["walk_forward"]:
+            n, reg, balance, cal = trial["config"]
+            losses = " · ".join(f'{f["log_loss"]:.4f}' for f in trial["folds"])
+            trials += f'<tr><td>{n} / {reg}</td><td>{"Evet" if balance else "Hayır"}</td><td>{"Sıcaklık" if cal=="temperature" else "Lojistik"}</td><td>{losses}</td></tr>'
+        output.append(f"""<details><summary>{name} · {width} nöron · α {alpha}</summary>
+        <div class="grid"><div><h3>Eğitim kaybı</h3>
+        <svg viewBox="0 0 300 102" role="img" aria-label="Üç farklı başlangıç için eğitim kaybı">{lines}</svg>
+        <p>1–{length} iterasyon · Dikey ölçek 0–{maximum:.3f}</p></div>
+        <div><h3>Karışıklık matrisi</h3><p>Satır gerçek, sütun tahmin. {order}.</p><table>{matrix}</table></div></div>
+        <h3>İki kronolojik doğrulama döneminde log kaybı</h3>
+        <div class="scroll"><table><tr><th>Nöron / α</th><th>Dengeleme</th><th>Kalibrasyon</th><th>1. ve 2. dönem</th></tr>{trials}</table></div></details>""")
+    return "".join(output)
+
+
 def match_card(card):
     main = card["main"]
     label, prob = choice(card, main)
@@ -44,10 +113,11 @@ def match_card(card):
     <header><time>{kickoff(card):%d.%m.%Y · %H:%M}</time>
     <span class="{tone}">{confidence} güven</span></header>
     <h2>{escape(card['home'])} <i>–</i> {escape(card['away'])}</h2>
+    <div class="forms">{badges(card.get("home_form", []))}<span></span>{badges(card.get("away_form", []))}</div>
     <section><small>ANA TAHMİN</small>
     <div class="hero"><div>{MARKETS[main]}<br><b>{label}</b></div><strong>{pct(prob)}</strong></div>
     <div class="track"><div style="width:{float(prob)*100:.3f}%"></div></div></section>
-    {''.join(rows)}</article>"""
+    {''.join(rows)}{distribution(card)}</article>"""
 
 
 def history(archive):
@@ -162,10 +232,30 @@ table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}
 td,th{text-align:left;padding:12px;border-bottom:1px solid #d6dfd9}
 th,.total{background:#eef1ec;font-weight:bold}
 footer{padding:16px 0}
+body{background:radial-gradient(ellipse at top right,#123336,transparent 520px),#080f18;color:#f1f6ff;font-family:system-ui,sans-serif}
+nav{border-color:#274050;margin-bottom:36px}nav div{flex-wrap:wrap;font-size:14px}
+a{color:#7fe8c6;text-decoration:none}a:hover{text-decoration:underline}
+h1{margin:12px 0 26px}article,.report{background:#111d2a;border-color:#29394b}
+p,footer,header,.line span{color:#afc0d3}main>p{margin:7px 0;font-size:14px}main>p strong{color:#ffd18b}
+main>h2{margin-top:32px}section{background:linear-gradient(115deg,#103a36,#0b282e)}
+.line strong,small,.hero strong{color:#72f7c1}.track div{background:#72f7c1}
+.line+.line,td,th{border-color:#29394b}th,.total{background:#1d2c3d}
+header span{background:#123e37;color:#83f7ca}header .warn{color:#ffd08a;background:#493521}
+.forms{display:flex;gap:4px;margin-bottom:18px}.forms span:empty{flex:1}
+.form{display:inline-block;text-align:center;font:700 11px/20px system-ui;width:20px;border-radius:5px;margin-right:2px;background:#39495d}
+.G{background:#165947;color:#afffe4}.M{background:#642e41;color:#ffbed1}
+details{border-top:1px solid #304156;margin-top:12px}summary{cursor:pointer;padding:15px 0;color:#98ead8;font-weight:600}
+svg{width:100%;background:#0d1621}h3{margin-top:26px}
+@media(min-width:960px){.grid>article:only-child{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
+article:only-child header,article:only-child h2,article:only-child .forms,article:only-child section{grid-column:1}
+article:only-child section{grid-row:4/6}article:only-child .line{grid-column:2}
+article:only-child .line:nth-of-type(2){grid-row:1}article:only-child .line:nth-of-type(3){grid-row:2}
+article:only-child .line:nth-of-type(4){grid-row:3}article:only-child .line:nth-of-type(5){grid-row:4}
+article:only-child details{grid-column:1/-1}}
 """
 
 
-def render(cards, metrics, archive):
+def render(cards, metrics, archive, table=None):
     weeks = {}
     for card in sorted(cards, key=kickoff):
         weeks.setdefault((card["season"], card["gw"]), []).append(match_card(card))
@@ -176,10 +266,11 @@ def render(cards, metrics, archive):
     return f"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Premier Lig maç tahminleri · Premier League AI Lab</title><style>{CSS}</style></head>
-    <body><nav><b>Premier League AI Lab</b><div><a href="#gecmis">Tahmin geçmişi</a>
-    <a href="#analiz">Model analizi</a></div></nav><main><h1>Maç tahminleri</h1>
+    <body><nav><b>Premier League AI Lab</b><div><a href="#puan">Puan durumu</a><a href="#gecmis">Geçmiş</a>
+    <a href="#analiz">YSA Laboratuvarı</a></div></nav><main><small>PREMIER LEAGUE &nbsp; / &nbsp; MAÇ MERKEZİ</small><h1>Maç tahminleri</h1>
     <p>Saatler Türkiye saatidir. Yüzdeler kalibre edilmiş model olasılıklarını gösterir.
     Güven düzeyi ayrıca veri kalitesini ve geçmiş performansı dikkate alır.</p>
-    {fixtures}<div class="report" id="gecmis"><h2>Tahmin geçmişi</h2>{history(archive)}</div>
-    <div class="report" id="analiz"><h2>Model analizi</h2>{analysis(metrics)}</div>
+    {fixtures}<div class="report" id="puan"><h2>Puan durumu</h2>{league(table)}</div><div class="report" id="gecmis"><h2>Tahmin geçmişi</h2>{history(archive)}</div>
+    <div class="report" id="analiz"><h2>Model analizi</h2>{analysis(metrics)}<h2>YSA Laboratuvarı</h2><p>Üç başlangıç için eğitim kaybı ve ayrı doğrulama dönemleri. Daha düşük log kaybı daha iyi olasılık tahmini anlamına gelir.</p>{laboratory(metrics)}
+    <p><a href="tahmin_metrikleri.json" download>Deney sonuçları (JSON)</a> · <a href="analiz_veri_seti.csv" download>Veri seti (CSV)</a></p></div>
     <footer>Sayfa oluşturma zamanı · {datetime.now(TR):%d.%m.%Y %H:%M} TSİ</footer></main></body></html>"""

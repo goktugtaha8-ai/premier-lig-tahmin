@@ -7,3 +7,8 @@
 - PR önizlemesi ve üretim doğrulaması ayrıldı. Metrik JSON şeması tasks altında kategori bazında yenilendi.
 
 - Haftalık ve sezonluk isabetler ile ayrı tarihsel karşılaştırma deneyi eklendi.
+
+## V2 · Maç merkezi ve YSA laboratuvarı
+- Form, model verisine dayalı puan durumu ve tüm sınıf olasılıkları eklendi.
+- Üç ağın eğitim kaybı, kronolojik doğrulama sonuçları ve karışıklık matrisleri gösteriliyor.
+- Aynı hedef ve aynı eğitim penceresinde iki kalibrasyon adayı aynı ağları kullanıyor. Etiketler ve seçim ölçütü değişmedi.
