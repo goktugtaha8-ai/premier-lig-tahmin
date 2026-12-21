@@ -126,7 +126,7 @@ def match_card(card):
     <span class="{tone}">{confidence} güven</span></header>
     <h2>{escape(card['home'])} <i>–</i> {escape(card['away'])}</h2>
     <div class="forms">{badges(card.get("home_form", []))}<span></span>{badges(card.get("away_form", []))}</div>
-    {hero}
+{hero}
     {''.join(rows)}{distribution(card)}</article>"""
 
 
