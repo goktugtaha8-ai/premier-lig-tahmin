@@ -20,6 +20,9 @@ class Ranking(unittest.TestCase):
             for row, p in zip(test.itertuples(),predictions,strict=True):
                 k, level = rule(p,audit,[],.5)
                 self.assertEqual(level,"Düşük")
+                if rule is select and k is None:
+                    counts["skipped"]+=1
+                    continue
                 if rule is select:
                     self.assertIn(k, ("result","over25","btts"))
                 counts[k]+=1

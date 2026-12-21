@@ -18,7 +18,7 @@ def kickoff(card):
 def choices(card):
     sizes = dict(result=3, over25=2, btts=2, home_goal=2, away_goal=2)
     probs = card["probs"]
-    if card["main"] not in sizes or set(probs) != set(sizes):
+    if (card["main"] not in sizes and not (card["main"] is None and card.get("rule") == "academic")) or set(probs) != set(sizes):
         raise ValueError("Eksik tahmin kategorisi")
     picks = {}
     for task, size in sizes.items():
