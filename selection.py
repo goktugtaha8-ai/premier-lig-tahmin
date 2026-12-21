@@ -47,7 +47,7 @@ def previous(probs, metrics, history, quality):
     return max(ranked)[-2:]
 
 
-PRIMARY = {"result": .40, "over25": .55, "btts": .55}
+PRIMARY = {"result": .40, "over25": .50, "btts": .50}
 
 
 def select(probs, metrics, history, quality):
