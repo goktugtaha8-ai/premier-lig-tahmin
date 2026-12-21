@@ -105,7 +105,15 @@ def match_card(card):
     confidence = escape(card["confidence"])
     tone = "warn" if confidence == "Düşük" else ""
     rows = []
+    info = ""
+    academic = card.get("rule") == "academic"
+    if academic:
+        freq = card["frequency"]
+        delta = f"{100*(prob-freq):+.1f}".replace(".", ",")
+        info = f'<div>Geçmiş sıklık {pct(freq)} · Fark {delta} yüzde puan</div>'
     for key, name in MARKETS.items():
+        if academic and key == "home_goal":
+            rows.append('<h3>Yardımcı istatistikler</h3>')
         if key != main:
             pick, p = choice(card, key)
             rows.append(f'<div class="line"><span>{name}</span><b>{pick}</b><strong>{pct(p)}</strong></div>')
@@ -116,7 +124,7 @@ def match_card(card):
     <div class="forms">{badges(card.get("home_form", []))}<span></span>{badges(card.get("away_form", []))}</div>
     <section><small>ANA TAHMİN</small>
     <div class="hero"><div>{MARKETS[main]}<br><b>{label}</b></div><strong>{pct(prob)}</strong></div>
-    <div class="track"><div style="width:{float(prob)*100:.3f}%"></div></div></section>
+    <div class="track"><div style="width:{float(prob)*100:.3f}%"></div></div>{info}</section>
     {''.join(rows)}{distribution(card)}</article>"""
 
 
@@ -251,7 +259,8 @@ article:only-child header,article:only-child h2,article:only-child .forms,articl
 article:only-child section{grid-row:4/6}article:only-child .line{grid-column:2}
 article:only-child .line:nth-of-type(2){grid-row:1}article:only-child .line:nth-of-type(3){grid-row:2}
 article:only-child .line:nth-of-type(4){grid-row:3}article:only-child .line:nth-of-type(5){grid-row:4}
-article:only-child details{grid-column:1/-1}}
+article:only-child details{grid-column:1/-1}
+.grid>article:only-child:has(h3){display:flex;max-width:800px;width:100%;margin:auto}}
 """
 
 

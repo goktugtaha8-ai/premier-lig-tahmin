@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from lab_model import train
 from archive import update, key
-from selection import select
+from selection import select, selection_info
 from panel import render, standings, preview_page
 
 # ------------------------------ Ayarlar ------------------------------
@@ -304,7 +304,7 @@ if len(nxt):
         main, confidence = select(probs, metrics, history, quality)
         target = cards if r.gw == gwn else preview
         target.append(dict(home=h, away=a, season=NEW, gw=int(r.gw), kickoff=ko_.isoformat(),
-                          probs=probs, main=main, confidence=confidence, quality=quality))
+                          probs=probs, main=main, confidence=confidence, quality=quality, **selection_info(probs, main, metrics)))
         if target is preview:
             continue
         for t, c in ((h, ch), (a, ca)):
@@ -348,9 +348,18 @@ if snapshot.exists() and not revised.exists() and NEW == "2026-27":
     (out/"hafta17-v2.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
     revised.write_text(preview_page(sample, now_utc, son_mac).replace("<h1>17. hafta</h1>",
         '<h1>17. hafta · Yeni seçim</h1><p>Olasılıklar değişmedi. Maç olasılığı ve geçmiş sıklığa göre farkı birlikte değerlendirildi. <a href="hafta17.html">İlk seçimleri gör</a></p>'), encoding="utf-8")
+academic = out / "hafta17-ysa.html"
+if snapshot.exists() and not academic.exists() and NEW == "2026-27":
+    sample = json.loads((out/"hafta17.json").read_text(encoding="utf-8"))
+    for card in sample:
+        card["main"], card["confidence"] = select(card["probs"], metrics, [], card["quality"])
+        card.update(selection_info(card["probs"], card["main"], metrics))
+    (out/"hafta17-ysa.json").write_text(json.dumps(sample, ensure_ascii=False, indent=2), encoding="utf-8")
+    academic.write_text(preview_page(sample, now_utc, son_mac).replace("<h1>17. hafta</h1>",
+        '<h1>17. hafta · Maç Tahmini</h1><p>Maç sonucu, 2,5 alt/üst ve karşılıklı gol arasından seçim yapılır. Model olasılığının geçmiş sıklıktan farkı seçimde ağırlık taşır. Bu fark başarı artışı değildir. Takım golü yalnızca yardımcı bilgidir.</p>'), encoding="utf-8")
 notice = f"<p>Son model maçı (UTC) · {son_mac}</p>"
 if snapshot.exists() and NEW == "2026-27" and now_utc < pd.Timestamp("2026-12-29", tz="UTC"):
-    notice += '<h2><a href="hafta17-v2.html">17. hafta · Sunum ön izlemesi →</a></h2>'
+    notice += '<h2><a href="hafta17-ysa.html">17. hafta · Sunum ön izlemesi →</a></h2>'
 if stale:
     notice += "<p><strong>Veri gecikmesi veya eksik kadro bilgisi var. Tahminleri temkinli değerlendirin.</strong></p>"
 notice += '<p><a href="kilit_oyuncu_eksikleri.csv">Kadro eksikleri</a> · <a href="tahmin_gecmisi.csv">Maç sonucu arşivi</a></p>'

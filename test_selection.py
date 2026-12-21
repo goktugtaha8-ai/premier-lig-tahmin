@@ -24,3 +24,9 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn("<A>", html)
         for name in MARKETS.values():
             self.assertIn(name, html)
+
+    def test_team_goals_never_primary(self):
+        for k in ("home_goal", "away_goal"):
+            self.m[k].update(accuracy=.99, baseline=.5, collapsed=False)
+            self.p[k] = [0,1]
+        self.assertIn(select(self.p,self.m,[],1)[0], ("result","over25","btts"))

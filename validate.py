@@ -47,3 +47,12 @@ if (out/"hafta17.html").exists():
         assert key(old)==key(new) and old["probs"]==new["probs"]
         assert match_card(new) in view
         print("NEW17", new["home"],new["main"],choices(new)[new["main"]],max(new["probs"][new["main"]]))
+
+    academic = json.loads((out/"hafta17-ysa.json").read_text(encoding="utf-8"))
+    view = (out/"hafta17-ysa.html").read_text(encoding="utf-8")
+    for old, new in zip(sample, academic, strict=True):
+        k = new["main"]
+        assert key(old)==key(new) and old["probs"]==new["probs"]
+        assert k in ("result","over25","btts") and match_card(new) in view
+        assert "Yardımcı istatistikler" in match_card(new)
+        print("YSA17",new["home"],k,choices(new)[k],max(new["probs"][k]))

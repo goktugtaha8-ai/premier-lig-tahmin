@@ -10,3 +10,6 @@
 Katı çoğunluk filtresi yerine 0,8p + 0,2(p−f) + doğruluk farkı + 0,2 arşiv düzeltmesi + 0,1 normalize kesinlik kullanılır. f seçilen sınıfın eğitim sıklığıdır. Veri kalitesi güven düzeyini etkiler. Puan olasılık değildir. Tek sınıf üreten modeller geriye alınır. İlk ön izleme korunur.
 
 2025–26 (375 maç) geliştirme örneklemidir. 0,6 sıklık cezası ile 231 doğru nedeniyle ceza azaltıldı. Bu dönem bağımsız test değildir.
+
+## Akademik ana seçim
+Takım golü iki yardımcı görevdir. Yeni seçimler maç sonucu, toplam 2,5 gol ve karşılıklı gol ile sınırlıdır. 0,8(p−f) + 0,2p + 0,5 doğruluk farkı + 0,2 arşiv düzeltmesi bir sıralama ölçütüdür. f, seçilen sınıfın geçmiş eğitim sıklığıdır. Fark isabet kazancı değildir. Eski arşiv ve önceki sunum kopyaları korunur.

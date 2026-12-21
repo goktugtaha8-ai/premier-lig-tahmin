@@ -25,7 +25,7 @@ def legacy(probs, metrics, history, quality):
     return max(ranked)[-2:]
 
 
-def select(probs, metrics, history, quality):
+def previous(probs, metrics, history, quality):
     ranked = []
     for task, pick in choices({"probs": probs, "main": "result"}).items():
         p = probs[task]
@@ -45,3 +45,33 @@ def select(probs, metrics, history, quality):
                 level = "Yüksek"
         ranked.append((not audit["collapsed"], score, task, level))
     return max(ranked)[-2:]
+
+
+PRIMARY = ("result", "over25", "btts")
+
+
+def select(probs, metrics, history, quality):
+    picks = choices({"probs": probs, "main": "result"})
+    ranked = []
+    for task in PRIMARY:
+        audit = metrics[task]
+        pick = picks[task]
+        p = probs[task][pick]
+        freq = audit.get("class_rates", [audit["baseline"]]*len(probs[task]))[pick]
+        lift = audit["accuracy"] - audit["baseline"]
+        hits = [row["scores"][task] for row in history if task in row["scores"]]
+        correction = (sum(hits)-len(hits)*audit["accuracy"])/(30+len(hits))
+        score = .8*(p-freq) + .2*p + .5*lift + .2*correction
+        level = "Düşük"
+        if not audit["collapsed"] and quality >= .85 and lift > 0 and p > freq and audit["test_rows"] >= 80:
+            if p >= .60:
+                level = "Orta"
+            if p >= .75 and len(hits) >= 50 and audit["accuracy"]+correction >= .70:
+                level = "Yüksek"
+        ranked.append((not audit["collapsed"], score, task, level))
+    return max(ranked)[-2:]
+
+
+def selection_info(probs, main, metrics):
+    pick = probs[main].index(max(probs[main]))
+    return {"rule": "academic", "frequency": metrics[main]["class_rates"][pick]}
