@@ -471,7 +471,7 @@ footer{{color:#70819a;font-size:11px;padding:12px 2px}}
  <div class="card"><div class="label">Ev sahibi baseline</div><div class="value">%{base_acc*100:.1f}</div><div class="hint">Her maça ev sahibi kazanır demek</div></div>
 </div>
 
-<section class="section">
+<section class="section">\n <div class="section-head"><div><h2>Ek tahmin modelleri</h2><p class="desc">Aynı kronolojik test döneminde ölçülen bağımsız ikili MLP modelleri</p></div></div>\n <div class="table-wrap"><table><thead><tr><th>Görev</th><th>Doğruluk</th><th>Çoğunluk baseline</th><th>Brier</th><th>Log-loss</th><th>Pozitif recall</th></tr></thead><tbody>{"".join("<tr><td class=t>"+E(v["label"])+"</td><td>"+format(v["accuracy"]*100,".1f")+"%</td><td>"+format(v["majority_baseline_accuracy"]*100,".1f")+"%</td><td>"+format(v["brier_score"],".3f")+"</td><td>"+format(v["log_loss"],".3f")+"</td><td>"+format(v["positive_recall"]*100,".1f")+"%</td></tr>" for v in binary_metrics.values())}</tbody></table></div>\n</section>\n\n<section class="section">
  <div class="section-head"><div><h2>Yaklaşan maçlar</h2><p class="desc">En yakın oynanmamış maç haftasının tahminleri · saatler UTC</p></div>
  <span class="badge">{len(PR)} maç listeleniyor</span></div>
  <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılıklar</th><th>En yüksek olasılık</th><th>Gol tahminleri</th></tr></thead><tbody>{tr_rows}</tbody></table></div>
