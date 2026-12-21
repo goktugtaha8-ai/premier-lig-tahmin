@@ -13,7 +13,7 @@ from pathlib import Path
 from lab_model import train
 from archive import update, key
 from selection import select
-from panel import render, standings
+from panel import render, standings, preview_page
 
 # ------------------------------ Ayarlar ------------------------------
 OLD = ["2022-23", "2023-24", "2024-25", "2025-26"]     # bitmiş sezonlar (değişmez, önbelleğe alınır)
@@ -282,9 +282,14 @@ if pending.kickoff_dt.isna().any():
 nxt = pending[pending.kickoff_dt > now_utc].dropna(subset=["gw", "home_team", "away_team"]).sort_values("kickoff_dt")
 preds, inj = [], []
 nxt = nxt[~nxt.apply(lambda r: (NEW, nm(r.home_team), nm(r.away_team)) in results, axis=1)] if len(nxt) else nxt
+snapshot = out / "hafta17.html"
+preview = []
 if len(nxt):
-    gwn = int(nxt.gw.iloc[0]); nxt = nxt[nxt.gw == gwn]
-    for _, r in nxt.iterrows():
+    gwn = int(nxt.gw.iloc[0])
+    early = NEW == "2026-27" and gwn == 16 and not snapshot.exists()
+    batch = nxt[nxt.gw.isin([gwn,17] if early else [gwn])]
+    nxt = nxt[nxt.gw == gwn]
+    for _, r in batch.iterrows():
         h, a = nm(r.home_team), nm(r.away_team); fh, fa = formvec(h), formvec(a)
         if (NEW, h, a) in results:
             continue
@@ -297,8 +302,11 @@ if len(nxt):
             quality *= .5
         probs = predict(row)[0]
         main, confidence = select(probs, metrics, history, quality)
-        cards.append(dict(home=h, away=a, season=NEW, gw=gwn, kickoff=ko_.isoformat(),
+        target = cards if r.gw == gwn else preview
+        target.append(dict(home=h, away=a, season=NEW, gw=int(r.gw), kickoff=ko_.isoformat(),
                           probs=probs, main=main, confidence=confidence, quality=quality))
+        if target is preview:
+            continue
         for t, c in ((h, ch), (a, ca)):
             for _, p in c[c.p_play < 1].iterrows(): inj.append(dict(takim=t, oyuncu=p.web_name, oynama_ihtimali=p.p_play, haber=p.news))
 
@@ -326,7 +334,15 @@ lg.to_csv(LOG, index=False)
 pd.DataFrame(preds, columns="mac hafta tarih ev dep p_ev p_ber p_dep tahmin ana guven p_over25 p_btts p_home_goal p_away_goal".split()).to_csv(out / "siradaki_hafta_tahminleri.csv", index=False)
 pd.DataFrame(inj, columns=["takim","oyuncu","oynama_ihtimali","haber"]).to_csv(out / "kilit_oyuncu_eksikleri.csv", index=False)
 (out / "cards.json").write_text(json.dumps(cards, ensure_ascii=False, allow_nan=False, indent=2), encoding="utf-8")
+if preview and not snapshot.exists():
+    for c in preview:
+        for side in ("home", "away"):
+            c[side+"_form"] = table[c[side]][7][-5:] if c[side] in table else []
+    snapshot.write_text(preview_page(preview, now_utc, son_mac), encoding="utf-8")
+    (out/"hafta17.json").write_text(json.dumps(preview, ensure_ascii=False, allow_nan=False, indent=2), encoding="utf-8")
 notice = f"<p>Son model maçı (UTC) · {son_mac}</p>"
+if snapshot.exists() and NEW == "2026-27" and now_utc < pd.Timestamp("2026-12-29", tz="UTC"):
+    notice += '<h2><a href="hafta17.html">17. hafta · Sunum ön izlemesi →</a></h2>'
 if stale:
     notice += "<p><strong>Veri gecikmesi veya eksik kadro bilgisi var. Tahminleri temkinli değerlendirin.</strong></p>"
 notice += '<p><a href="kilit_oyuncu_eksikleri.csv">Kadro eksikleri</a> · <a href="tahmin_gecmisi.csv">Maç sonucu arşivi</a></p>'

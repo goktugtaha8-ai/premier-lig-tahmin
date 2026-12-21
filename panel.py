@@ -274,3 +274,21 @@ def render(cards, metrics, archive, table=None):
     <div class="report" id="analiz"><h2>Model analizi</h2>{analysis(metrics)}<h2>YSA Laboratuvarı</h2><p>Üç başlangıç için eğitim kaybı ve ayrı doğrulama dönemleri. Daha düşük log kaybı daha iyi olasılık tahmini anlamına gelir.</p>{laboratory(metrics)}
     <p><a href="tahmin_metrikleri.json" download>Deney sonuçları (JSON)</a> · <a href="analiz_veri_seti.csv" download>Veri seti (CSV)</a></p></div>
     <footer>Sayfa oluşturma zamanı · {datetime.now(TR):%d.%m.%Y %H:%M} TSİ</footer></main></body></html>"""
+
+
+def preview_page(cards, created, latest):
+    rows = ""
+    for c in cards:
+        pick, prob = choice(c, c["main"])
+        rows += f"""<tr><td>{kickoff(c):%d.%m · %H:%M}</td><td>{escape(c['home'])} – {escape(c['away'])}</td>
+        <td>{MARKETS[c['main']]} · {pick}</td><td>{pct(prob)}</td><td>{c['confidence']}</td></tr>"""
+    return f"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>17. hafta · Maç Tahmini</title><style>{CSS}
+    @media print {{nav,.grid,footer{{display:none}} body,main,.report,td,th,p{{background:white;color:black}} main{{width:100%}} td,th{{padding:6px;font-size:11px}} h1{{font-size:28px}}}}
+    </style></head><body><nav><b>Premier League AI Lab</b><a href="index.html">Güncel tahminler</a></nav>
+    <main><small>2026–27 · YSA UYGULAMASI · ÖN İZLEME</small><h1>17. hafta</h1>
+    <p>{created.astimezone(TR):%d.%m.%Y %H:%M} TSİ · {len(cards)} maç · Son model maçı {latest:%d.%m.%Y}</p>
+    <p>16. hafta tamamlanmadan üretilen bu tahminler sabittir. Eksik maç verileri güveni düşürür. Bu örnekler canlı isabet hesabına katılmaz.</p>
+    <div class="report scroll"><table><thead><tr><th>Tarih (TSİ)</th><th>Karşılaşma</th><th>Ana tahmin</th><th>Olasılık</th><th>Güven</th></tr></thead><tbody>{rows}</tbody></table></div>
+    <h2>Maç ayrıntıları</h2><div class="grid">{''.join(match_card(c) for c in cards)}</div></main></body></html>"""
