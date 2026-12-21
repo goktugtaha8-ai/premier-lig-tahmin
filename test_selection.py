@@ -22,6 +22,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(html.count("ANA TAHMİN"), 1)
         self.assertIn("02.12.2026 · 01:30", html)
         self.assertNotIn("<A>", html)
+        self.assertNotIn("Düşük güven", html)
         for name in MARKETS.values():
             self.assertIn(name, html)
 
