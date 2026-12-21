@@ -1,106 +1,660 @@
 {
-  "project": "Premier League match outcome prediction with MLP",
-  "generated_at_utc": "2026-12-21T08:55:39.476496+00:00",
   "test_season": "2026-27",
-  "total_matches_joined": 1670,
-  "feature_rows": 1586,
-  "training_rows": 1445,
-  "test_rows": 141,
-  "input_feature_count": 19,
-  "additional_prediction_tasks": {
-    "over25": {
-      "label": "2.5 Üst",
+  "features": [
+    "H_Puan",
+    "H_AtilanGol",
+    "H_YenilenGol",
+    "H_xG_Atilan",
+    "H_xG_Yenilen",
+    "A_Puan",
+    "A_AtilanGol",
+    "A_YenilenGol",
+    "A_xG_Atilan",
+    "A_xG_Yenilen",
+    "H_Saha_Gol",
+    "H_Saha_Yenilen",
+    "H_Saha_Puansal",
+    "A_Saha_Gol",
+    "A_Saha_Yenilen",
+    "A_Saha_Puansal",
+    "Elo_Fark",
+    "H_Musaitlik",
+    "A_Musaitlik",
+    "H_Eksik",
+    "A_Eksik",
+    "H_Dinlenme",
+    "A_Dinlenme",
+    "Fark_Puan",
+    "Fark_xG"
+  ],
+  "tasks": {
+    "result": {
       "test_rows": 141,
-      "positive_rate": 0.5035460992907801,
-      "accuracy": 0.5035460992907801,
-      "majority_baseline_accuracy": 0.5035460992907801,
-      "brier_score": 0.25003861776951364,
-      "log_loss": 0.6930102088349259,
-      "positive_recall": 1.0
+      "training_and_calibration_rows": 1445,
+      "training_rows": 1182,
+      "class_order": [
+        0,
+        1,
+        2
+      ],
+      "support": [
+        39,
+        43,
+        59
+      ],
+      "accuracy": 0.41134751773049644,
+      "baseline": 0.41843971631205673,
+      "majority_class": 2,
+      "logistic_accuracy": 0.45390070921985815,
+      "logistic_log_loss": 1.061082188015479,
+      "balanced_accuracy": 0.38852672750977835,
+      "precision": 0.27087224182057135,
+      "recall": 0.38852672750977835,
+      "f1": 0.31874396135265703,
+      "per_class_precision": [
+        0.3442622950819672,
+        0.0,
+        0.46835443037974683
+      ],
+      "per_class_recall": [
+        0.5384615384615384,
+        0.0,
+        0.6271186440677966
+      ],
+      "per_class_f1": [
+        0.42,
+        0.0,
+        0.5362318840579711
+      ],
+      "brier_score": 0.63362584669103,
+      "log_loss": 1.051694159002176,
+      "confusion_matrix": [
+        [
+          21,
+          0,
+          18
+        ],
+        [
+          19,
+          0,
+          24
+        ],
+        [
+          21,
+          1,
+          37
+        ]
+      ],
+      "collapsed": false,
+      "constant_class": null,
+      "selected_config": [
+        8,
+        0.5,
+        false,
+        "logistic"
+      ],
+      "walk_forward": [
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.9784190639038958,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 1.046658096831074,
+              "collapsed": false
+            }
+          ]
+        },
+        {
+          "config": [
+            16,
+            1.0,
+            true,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 1.0116068362363055,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 1.0454823148186807,
+              "collapsed": false
+            }
+          ]
+        },
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "temperature"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.9888135215294344,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 1.042156625823374,
+              "collapsed": false
+            }
+          ]
+        }
+      ],
+      "test_season": "2026-27"
+    },
+    "over25": {
+      "test_rows": 141,
+      "training_and_calibration_rows": 1445,
+      "training_rows": 1182,
+      "class_order": [
+        0,
+        1
+      ],
+      "support": [
+        70,
+        71
+      ],
+      "accuracy": 0.5460992907801419,
+      "baseline": 0.5035460992907801,
+      "majority_class": 1,
+      "logistic_accuracy": 0.5460992907801419,
+      "logistic_log_loss": 0.6864237989701294,
+      "balanced_accuracy": 0.5437625754527162,
+      "precision": 0.5774572649572649,
+      "recall": 0.5437625754527162,
+      "f1": 0.48936170212765956,
+      "per_class_precision": [
+        0.625,
+        0.5299145299145299
+      ],
+      "per_class_recall": [
+        0.21428571428571427,
+        0.8732394366197183
+      ],
+      "per_class_f1": [
+        0.3191489361702128,
+        0.6595744680851063
+      ],
+      "brier_score": 0.24818135731835805,
+      "log_loss": 0.6895079484996276,
+      "confusion_matrix": [
+        [
+          15,
+          55
+        ],
+        [
+          9,
+          62
+        ]
+      ],
+      "collapsed": false,
+      "constant_class": null,
+      "selected_config": [
+        8,
+        0.5,
+        false,
+        "temperature"
+      ],
+      "walk_forward": [
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.6962219897427644,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.6881871351820645,
+              "collapsed": false
+            }
+          ]
+        },
+        {
+          "config": [
+            16,
+            1.0,
+            true,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.7039948753616054,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.689788540051589,
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "temperature"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.6900314307800459,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.6934306085320214,
+              "collapsed": false
+            }
+          ]
+        }
+      ],
+      "test_season": "2026-27"
     },
     "btts": {
-      "label": "Karşılıklı gol",
       "test_rows": 141,
-      "positive_rate": 0.5319148936170213,
-      "accuracy": 0.5319148936170213,
-      "majority_baseline_accuracy": 0.5319148936170213,
-      "brier_score": 0.24918752001643693,
-      "log_loss": 0.6914275710632979,
-      "positive_recall": 1.0
+      "training_and_calibration_rows": 1445,
+      "training_rows": 1182,
+      "class_order": [
+        0,
+        1
+      ],
+      "support": [
+        66,
+        75
+      ],
+      "accuracy": 0.574468085106383,
+      "baseline": 0.5319148936170213,
+      "majority_class": 1,
+      "logistic_accuracy": 0.5531914893617021,
+      "logistic_log_loss": 0.6813109972240113,
+      "balanced_accuracy": 0.5581818181818182,
+      "precision": 0.5791643760307861,
+      "recall": 0.5581818181818182,
+      "f1": 0.5351648351648352,
+      "per_class_precision": [
+        0.5882352941176471,
+        0.5700934579439252
+      ],
+      "per_class_recall": [
+        0.30303030303030304,
+        0.8133333333333334
+      ],
+      "per_class_f1": [
+        0.4,
+        0.6703296703296703
+      ],
+      "brier_score": 0.24758518055633713,
+      "log_loss": 0.6883427714686833,
+      "confusion_matrix": [
+        [
+          20,
+          46
+        ],
+        [
+          14,
+          61
+        ]
+      ],
+      "collapsed": false,
+      "constant_class": null,
+      "selected_config": [
+        8,
+        0.5,
+        false,
+        "temperature"
+      ],
+      "walk_forward": [
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.7033921993146696,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.6899870313387383,
+              "collapsed": false
+            }
+          ]
+        },
+        {
+          "config": [
+            16,
+            1.0,
+            true,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.7089157750137522,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.6869360178114694,
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "temperature"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.6990872380021337,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.6920210586446522,
+              "collapsed": false
+            }
+          ]
+        }
+      ],
+      "test_season": "2026-27"
     },
     "home_goal": {
-      "label": "Ev sahibi gol atar",
       "test_rows": 141,
-      "positive_rate": 0.7446808510638298,
-      "accuracy": 0.7446808510638298,
-      "majority_baseline_accuracy": 0.7446808510638298,
-      "brier_score": 0.18769159306326258,
-      "log_loss": 0.5629458070077871,
-      "positive_recall": 1.0
+      "training_and_calibration_rows": 1445,
+      "training_rows": 1182,
+      "class_order": [
+        0,
+        1
+      ],
+      "support": [
+        36,
+        105
+      ],
+      "accuracy": 0.7375886524822695,
+      "baseline": 0.7446808510638298,
+      "majority_class": 1,
+      "logistic_accuracy": 0.75177304964539,
+      "logistic_log_loss": 0.5738251207403338,
+      "balanced_accuracy": 0.49523809523809526,
+      "precision": 0.37142857142857144,
+      "recall": 0.49523809523809526,
+      "f1": 0.42448979591836733,
+      "per_class_precision": [
+        0.0,
+        0.7428571428571429
+      ],
+      "per_class_recall": [
+        0.0,
+        0.9904761904761905
+      ],
+      "per_class_f1": [
+        0.0,
+        0.8489795918367347
+      ],
+      "brier_score": 0.18816859329713034,
+      "log_loss": 0.5659669283482331,
+      "confusion_matrix": [
+        [
+          0,
+          36
+        ],
+        [
+          1,
+          104
+        ]
+      ],
+      "collapsed": false,
+      "constant_class": null,
+      "selected_config": [
+        8,
+        0.5,
+        false,
+        "temperature"
+      ],
+      "walk_forward": [
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.5597859951947307,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.5144334135747313,
+              "collapsed": false
+            }
+          ]
+        },
+        {
+          "config": [
+            16,
+            1.0,
+            true,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.5569682946182746,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.5106452860299594,
+              "collapsed": false
+            }
+          ]
+        },
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "temperature"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.5285133766235198,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.5148492811404005,
+              "collapsed": false
+            }
+          ]
+        }
+      ],
+      "test_season": "2026-27"
     },
     "away_goal": {
-      "label": "Deplasman gol atar",
       "test_rows": 141,
-      "positive_rate": 0.723404255319149,
+      "training_and_calibration_rows": 1445,
+      "training_rows": 1182,
+      "class_order": [
+        0,
+        1
+      ],
+      "support": [
+        39,
+        102
+      ],
       "accuracy": 0.723404255319149,
-      "majority_baseline_accuracy": 0.723404255319149,
-      "brier_score": 0.19404924310128605,
-      "log_loss": 0.5737294588673656,
-      "positive_recall": 1.0
+      "baseline": 0.723404255319149,
+      "majority_class": 1,
+      "logistic_accuracy": 0.7304964539007093,
+      "logistic_log_loss": 0.5669068620223804,
+      "balanced_accuracy": 0.5079185520361991,
+      "precision": 0.6133093525179856,
+      "recall": 0.5079185520361991,
+      "f1": 0.44347738083189964,
+      "per_class_precision": [
+        0.5,
+        0.7266187050359713
+      ],
+      "per_class_recall": [
+        0.02564102564102564,
+        0.9901960784313726
+      ],
+      "per_class_f1": [
+        0.04878048780487805,
+        0.8381742738589212
+      ],
+      "brier_score": 0.1965637083062367,
+      "log_loss": 0.5803983601277797,
+      "confusion_matrix": [
+        [
+          1,
+          38
+        ],
+        [
+          1,
+          101
+        ]
+      ],
+      "collapsed": false,
+      "constant_class": null,
+      "selected_config": [
+        8,
+        0.5,
+        false,
+        "temperature"
+      ],
+      "walk_forward": [
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.5460652250317224,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.5767944429644479,
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "config": [
+            16,
+            1.0,
+            true,
+            "logistic"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.5567888349332223,
+              "collapsed": true
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.5907838485349142,
+              "collapsed": true
+            }
+          ]
+        },
+        {
+          "config": [
+            8,
+            0.5,
+            false,
+            "temperature"
+          ],
+          "folds": [
+            {
+              "training_and_calibration_rows": 865,
+              "validation_rows": 285,
+              "log_loss": 0.5510215960709548,
+              "collapsed": false
+            },
+            {
+              "training_and_calibration_rows": 1150,
+              "validation_rows": 295,
+              "log_loss": 0.5765885646416448,
+              "collapsed": false
+            }
+          ]
+        }
+      ],
+      "test_season": "2026-27"
     }
   },
-  "architecture": {
-    "hidden_layers": [
-      8
-    ],
-    "activation": "relu",
-    "alpha": 3.0,
-    "max_iter": 600
-  },
-  "test_metrics": {
-    "accuracy": 0.475177304964539,
-    "balanced_accuracy": 0.43857911457438464,
-    "macro_f1": 0.3714987278586273,
-    "log_loss": 1.0362126891635557,
-    "home_win_baseline_accuracy": 0.41843971631205673,
-    "difference_vs_home_baseline_percentage_points": 5.67375886524823
-  },
-  "class_order": [
-    "Deplasman",
-    "Beraberlik",
-    "Ev Sahibi"
-  ],
-  "confusion_matrix": [
-    [
-      20,
-      0,
-      19
-    ],
-    [
-      15,
-      1,
-      27
-    ],
-    [
-      13,
-      0,
-      46
-    ]
-  ],
-  "actual_class_counts": {
-    "0": 39,
-    "1": 43,
-    "2": 59
-  },
-  "predicted_class_counts": {
-    "0": 48,
-    "1": 1,
-    "2": 92
-  },
-  "notes": [
-    "The test season is not used to fit the historical test models.",
-    "The test split is chronological by season, not a random row split.",
-    "open-matchday is used only to reconcile recorded prediction outcomes; it is not a model input.",
-    "The latest FPL/player performance source can lag behind the secondary match-results source."
-  ]
+  "last_match": "2026-12-14 20:00:00+00:00"
 }
