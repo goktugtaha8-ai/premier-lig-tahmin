@@ -1,32 +1,76 @@
-name: Günlük güncelleme
+name: Premier Lig güncelleme
 on:
   schedule:
-    - cron: "0 6 * * *"      # her gün 06:00 UTC (09:00 TSİ)
-  workflow_dispatch:          # elle de çalıştırılabilir
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - "guncelle.py"
-      - "requirements.txt"
-      - ".github/workflows/guncelle.yml"
+    branches: [main]
+    paths: ["*.py", "requirements.txt", ".github/workflows/guncelle.yml"]
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: premier-lig-production
+  cancel-in-progress: false
 jobs:
   guncelle:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      index: ${{ steps.digest.outputs.index }}
+    permissions:
+      contents: write
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MPLBACKEND: Agg
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile *.py
+      - run: python -m unittest discover -v
       - run: python guncelle.py
-      - name: Sonuçları kaydet
+      - run: python validate.py
+      - name: Doğrulanmış çıktıları sakla
         run: |
           git config user.name "guncelleme-botu"
           git config user.email "bot@users.noreply.github.com"
           git add docs
-          git diff --cached --quiet || git commit -m "Otomatik güncelleme $(date -u +'%Y-%m-%d %H:%M')"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "Tahmin güncellemesi $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push origin HEAD:main
+          fi
+      - id: digest
+        run: echo "index=$(sha256sum docs/index.html | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  publish:
+    needs: guncelle
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Yayınlanan sayfayı karşılaştır
+        env:
+          EXPECTED: ${{ needs.guncelle.outputs.index }}
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in {1..10}; do
+            if curl -fsSL --max-time 20 "$SITE?rev=$EXPECTED" -o "$RUNNER_TEMP/live.html" &&
+               echo "$EXPECTED  $RUNNER_TEMP/live.html" | sha256sum -c -; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1

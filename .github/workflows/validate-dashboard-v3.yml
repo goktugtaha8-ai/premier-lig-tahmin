@@ -1,40 +1,39 @@
-name: Validate dashboard v3
+name: Dashboard ve model testleri
 on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
   push:
-    branches:
-      - feature/dashboard-v3-model-eval
+    branches: [feature/dashboard-v3-model-eval, feature/weekly-lab]
 permissions:
   contents: read
+concurrency:
+  group: validation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MPLBACKEND: Agg
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
-      - name: Syntax check
-        run: python -m py_compile guncelle.py
-      - name: Run full data and model pipeline
-        run: python guncelle.py
-      - name: Validate predictions and dashboard
-        run: |
-          python - <<'PY'
-          import pandas as pd
-          from pathlib import Path
-          p = Path("docs/siradaki_hafta_tahminleri.csv")
-          d = pd.read_csv(p)
-          now = pd.Timestamp.now(tz="UTC").tz_localize(None)
-          dates = pd.to_datetime(d["tarih"], errors="coerce")
-          assert dates.notna().all()
-          assert (dates > now).all(), "Past or live fixtures found"
-          assert d[["p_ev", "p_ber", "p_dep"]].notna().all().all()
-          assert ((d[["p_ev", "p_ber", "p_dep"]].sum(axis=1) - 1).abs() < 0.01).all()
-          page = Path("docs/index.html").read_text(encoding="utf-8")
-          for item in ["Dengeli doğruluk", "Macro F1", "Model hata matrisi",
-                       "Sonucu henüz alınamayan tahminler", "Veri akışı"]:
-              assert item in page, f"Dashboard section missing: {item}"
-          print(f"Validated {len(d)} upcoming fixtures and dashboard diagnostics.")
-          PY
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile *.py
+      - run: python -m unittest discover -v
+      - run: python guncelle.py
+      - run: python validate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-preview
+          path: docs/
+          if-no-files-found: error
+          retention-days: 7
