@@ -1,0 +1,48 @@
+name: Haftalık YSA deneyleri
+on:
+  schedule:
+    - cron: "20 3 * * 2"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ["experiment.py", ".github/workflows/research.yml", "requirements.txt"]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt "xgboost-cpu>=3,<4"
+      - run: python -m pip freeze > environment.txt
+      - run: python experiment.py
+      - run: git diff --exit-code -- docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ysa-deney
+          path: |
+            research.json
+            experiment.py
+            lab_model.py
+            guncelle.py
+            selection.py
+            requirements.txt
+            MODEL_CARD.md
+            docs/tahmin_metrikleri.json
+            docs/analiz_veri_seti.csv
+            docs/archive.json
+            docs/index.html
+            environment.txt
+          if-no-files-found: error
+          retention-days: 90
