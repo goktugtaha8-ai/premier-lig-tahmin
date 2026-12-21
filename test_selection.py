@@ -29,4 +29,12 @@ class SelectionTests(unittest.TestCase):
         for k in ("home_goal", "away_goal"):
             self.m[k].update(accuracy=.99, baseline=.5, collapsed=False)
             self.p[k] = [0,1]
-        self.assertIn(select(self.p,self.m,[],1)[0], ("result","over25","btts"))
+        self.assertIsNone(select(self.p,self.m,[],1)[0])
+
+    def test_thresholds(self):
+        for k in ("result","over25","btts"):
+            self.m[k]["collapsed"] = False
+        self.p.update(result=[.3999,.30,.3001], over25=[.4501,.5499], btts=[.5,.5])
+        self.assertIsNone(select(self.p,self.m,[],1)[0])
+        for k, vector in zip(("result","over25","btts"),([.40,.30,.30],[.55,.45],[.45,.55])):
+            self.assertEqual(select(dict(self.p, **{k:vector}),self.m,[],.5)[0], k)

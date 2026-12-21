@@ -25,7 +25,7 @@ reports = json.loads((out/"tahmin_metrikleri.json").read_text(encoding="utf-8"))
 for name, report in reports.items():
     print(name, {k: report[k] for k in ("test_rows","accuracy","baseline","logistic_accuracy","collapsed","log_loss")})
 for card in cards:
-    print(card["home"], card["away"], card["main"], card["confidence"], max(card["probs"][card["main"]]))
+    print(card["home"], card["away"], card["main"], card["confidence"], max(card["probs"][card["main"]]) if card["main"] else None)
 
 assert "YSA Laboratuvarı" in page and page.count("<polyline ") == 15
 assert page.count("Tüm olasılıklar") == len(cards)
@@ -56,3 +56,13 @@ if (out/"hafta17.html").exists():
         assert k in ("result","over25","btts") and match_card(new) in view
         assert "Yardımcı istatistikler" in match_card(new)
         print("YSA17",new["home"],k,choices(new)[k],max(new["probs"][k]))
+
+    from selection import PRIMARY
+    limited = json.loads((out/"hafta17-esik.json").read_text(encoding="utf-8"))
+    view = (out/"hafta17-esik.html").read_text(encoding="utf-8")
+    for old, new in zip(sample,limited,strict=True):
+        k = new["main"]
+        assert choices(new) and key(old)==key(new) and old["probs"]==new["probs"]
+        assert match_card(new) in view
+        assert k is None or max(new["probs"][k]) >= PRIMARY[k]
+        print("LIMIT17", new["home"], k)

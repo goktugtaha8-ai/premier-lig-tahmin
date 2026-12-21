@@ -101,13 +101,14 @@ def laboratory(metrics):
 
 def match_card(card):
     main = card["main"]
-    label, prob = choice(card, main)
+    if main is not None:
+        label, prob = choice(card, main)
     confidence = escape(card["confidence"])
     tone = "warn" if confidence == "Düşük" else ""
     rows = []
     info = ""
     academic = card.get("rule") == "academic"
-    if academic:
+    if academic and main is not None:
         freq = card["frequency"]
         delta = f"{100*(prob-freq):+.1f}".replace(".", ",")
         info = f'<div>Geçmiş sıklık {pct(freq)} · Fark {delta} yüzde puan</div>'
@@ -117,14 +118,15 @@ def match_card(card):
         if key != main:
             pick, p = choice(card, key)
             rows.append(f'<div class="line"><span>{name}</span><b>{pick}</b><strong>{pct(p)}</strong></div>')
+    hero = f"""    <section><small>ANA TAHMİN</small>
+    <div class="hero"><div>{MARKETS[main]}<br><b>{label}</b></div><strong>{pct(prob)}</strong></div>
+    <div class="track"><div style="width:{float(prob)*100:.3f}%"></div></div>{info}</section>""" if main is not None else "    <section><b>Güvenilir tahmin bulunamadı</b></section>"
     return f"""<article>
     <header><time>{kickoff(card):%d.%m.%Y · %H:%M}</time>
     <span class="{tone}">{confidence} güven</span></header>
     <h2>{escape(card['home'])} <i>–</i> {escape(card['away'])}</h2>
     <div class="forms">{badges(card.get("home_form", []))}<span></span>{badges(card.get("away_form", []))}</div>
-    <section><small>ANA TAHMİN</small>
-    <div class="hero"><div>{MARKETS[main]}<br><b>{label}</b></div><strong>{pct(prob)}</strong></div>
-    <div class="track"><div style="width:{float(prob)*100:.3f}%"></div></div>{info}</section>
+{hero}
     {''.join(rows)}{distribution(card)}</article>"""
 
 
@@ -132,8 +134,12 @@ def history(archive):
     rows = []
     periods = {}
     correct = 0
+    skipped = 0
     for card in sorted(archive, key=kickoff, reverse=True):
         key = card["main"]
+        if key is None:
+            skipped += 1
+            continue
         score = card.get("scores", {}).get(key)
         season, week = str(card["season"]), str(card["gw"])
         for period in ((season, None), (season, week)):
@@ -150,7 +156,7 @@ def history(archive):
         <td>{MARKETS[key]} · {pick}</td><td>{pct(p)}</td>
         <td>{'Doğru' if score else 'Yanlış'}</td></tr>""")
     if not periods:
-        return "<p>Henüz sonucu doğrulanmış ana tahmin yok.</p>"
+        return f"<p>{skipped} maçta ana tahmin verilmedi. Sonuçlanan seçim yok.</p>"
     summary = []
     for season, week in sorted(periods, key=lambda item: (item[0], item[1] is None,
                                                           (item[1] or "").zfill(3)), reverse=True):
@@ -160,6 +166,7 @@ def history(archive):
         summary.append(f"""<tr{style}><td>{escape(season)}</td><td>{label}</td><td>{hits}</td>
         <td>{done}</td><td>{pending}</td><td>{pct(hits / done if done else None)}</td></tr>""")
     table = f"""<h3>Canlı tahminler · Sezon ve hafta</h3>
+    <p>{len(archive)} maçın {len(archive)-skipped} tanesinde ana tahmin verildi. {skipped} maçta seçim yapılmadı.</p>
     <p>Maçtan önce arşivlenen ilk ana tahmin değerlendirilir. Sonucu beklenen maçlar orana dahil edilmez.</p>
     <div class="scroll"><table><thead><tr><th>Sezon</th><th>Dönem</th><th>Doğru</th>
     <th>Sonuçlanan</th><th>Bekleyen</th><th>İsabet</th></tr></thead><tbody>{''.join(summary)}</tbody></table></div>"""
@@ -288,6 +295,9 @@ def render(cards, metrics, archive, table=None):
 def preview_page(cards, created, latest):
     rows = ""
     for c in cards:
+        if c["main"] is None:
+            rows += f"""<tr><td>{kickoff(c):%d.%m · %H:%M}</td><td>{escape(c['home'])} – {escape(c['away'])}</td><td>Güvenilir tahmin bulunamadı</td><td>—</td><td>—</td></tr>"""
+            continue
         pick, prob = choice(c, c["main"])
         rows += f"""<tr><td>{kickoff(c):%d.%m · %H:%M}</td><td>{escape(c['home'])} – {escape(c['away'])}</td>
         <td>{MARKETS[c['main']]} · {pick}</td><td>{pct(prob)}</td><td>{c['confidence']}</td></tr>"""

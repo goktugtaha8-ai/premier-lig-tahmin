@@ -47,7 +47,7 @@ def previous(probs, metrics, history, quality):
     return max(ranked)[-2:]
 
 
-PRIMARY = ("result", "over25", "btts")
+PRIMARY = {"result": .40, "over25": .55, "btts": .55}
 
 
 def select(probs, metrics, history, quality):
@@ -57,6 +57,8 @@ def select(probs, metrics, history, quality):
         audit = metrics[task]
         pick = picks[task]
         p = probs[task][pick]
+        if p < PRIMARY[task] or audit["collapsed"]:
+            continue
         freq = audit.get("class_rates", [audit["baseline"]]*len(probs[task]))[pick]
         lift = audit["accuracy"] - audit["baseline"]
         hits = [row["scores"][task] for row in history if task in row["scores"]]
@@ -69,9 +71,11 @@ def select(probs, metrics, history, quality):
             if p >= .75 and len(hits) >= 50 and audit["accuracy"]+correction >= .70:
                 level = "Yüksek"
         ranked.append((not audit["collapsed"], score, task, level))
-    return max(ranked)[-2:]
+    return max(ranked)[-2:] if ranked else (None, "Düşük")
 
 
 def selection_info(probs, main, metrics):
+    if main is None:
+        return {"rule": "academic"}
     pick = probs[main].index(max(probs[main]))
     return {"rule": "academic", "frequency": metrics[main]["class_rates"][pick]}
