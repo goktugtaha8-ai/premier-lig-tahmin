@@ -119,6 +119,31 @@ retro_macro_f1 = float(f1_score(te.y, test_pred, labels=[0, 1, 2], average="macr
 retro_logloss = float(log_loss(te.y, Pt, labels=[0, 1, 2]))
 retro_cm = confusion_matrix(te.y, test_pred, labels=[0, 1, 2])
 retro_n = len(te); base_acc = float((te.y == 2).mean())
+# ------------------------------ 4B) Ek ikili tahmin modelleri ------------------------------
+D["y_over25"] = ((D.hg + D.ag) >= 3).astype(int)
+D["y_btts"] = ((D.hg > 0) & (D.ag > 0)).astype(int)
+D["y_home_goal"] = (D.hg > 0).astype(int)
+D["y_away_goal"] = (D.ag > 0).astype(int)
+TASKS = {"over25": ("y_over25", "2.5 Üst"), "btts": ("y_btts", "Karşılıklı gol"), "home_goal": ("y_home_goal", "Ev sahibi gol atar"), "away_goal": ("y_away_goal", "Deplasman gol atar")}
+def fit_binary(df, target, scaler, seeds):
+    return [MLPClassifier(hidden_layer_sizes=HIDDEN, alpha=ALPHA, max_iter=600, random_state=100+s).fit(scaler(df), df[target].astype(int)) for s in seeds]
+def positive_probability(fitted, scaler, frame):
+    out = []
+    for model in fitted:
+        probs = model.predict_proba(scaler(frame))
+        out.append(probs[:, list(model.classes_).index(1)])
+    return np.mean(out, axis=0)
+binary_metrics = {}
+binary_models = {}
+for task, (target, label) in TASKS.items():
+    fitted = fit_binary(tr, target, tf, range(5))
+    probability = positive_probability(fitted, tf, te)
+    actual = te[target].to_numpy(dtype=int)
+    predicted = (probability >= 0.5).astype(int)
+    rate = float(actual.mean())
+    clipped = np.clip(probability, 1e-7, 1-1e-7)
+    binary_metrics[task] = {"label": label, "test_rows": int(len(actual)), "positive_rate": rate, "accuracy": float((predicted == actual).mean()), "majority_baseline_accuracy": float(max(rate, 1-rate)), "brier_score": float(np.mean((probability-actual)**2)), "log_loss": float(-np.mean(actual*np.log(clipped)+(1-actual)*np.log(1-clipped))), "positive_recall": float(((predicted == 1) & (actual == 1)).sum()/max(1, (actual == 1).sum()))}
+    binary_models[task] = fit_binary(D, target, fit_scaler(D), range(10))
 
 # Dönem projesi teslimi için kullanılan işlenmiş veri setini ve ölçüm özetini sakla.
 dataset_export = D.copy()
@@ -135,6 +160,7 @@ metrics_export = {
     "training_rows": int(len(tr)),
     "test_rows": int(len(te)),
     "input_feature_count": int(len(FULL)),
+    "additional_prediction_tasks": binary_metrics,
     "architecture": {"hidden_layers": list(HIDDEN), "activation": "relu", "alpha": ALPHA, "max_iter": 600},
     "test_metrics": {
         "accuracy": retro_acc,
@@ -215,7 +241,8 @@ if len(nxt):
         ah, mh, ch = team_now(h); aa, ma, ca = team_now(a); eh, ea = get_elo(h), get_elo(a); ko_ = pd.to_datetime(r.kickoff_time, utc=True)
         row = add_diff(pd.DataFrame([list(fh) + list(fa) + [eh - ea + HFA, ah, aa, mh, ma, min((ko_ - last[h]).days, 14), min((ko_ - last[a]).days, 14)]], columns=cols))
         pr = np.mean([m.predict_proba(sf(row))[0] for m in models], 0)
-        preds.append(dict(mac=f"{NEW}|{h}|{a}", hafta=gwn, tarih=ko_.strftime("%Y-%m-%d %H:%M"), ev=h, dep=a, p_ev=round(pr[2], 3), p_ber=round(pr[1], 3), p_dep=round(pr[0], 3),
+        extra = {k: float(positive_probability(binary_models[k], sf, row)[0]) for k in TASKS}
+        preds.append(dict(mac=f"{NEW}|{h}|{a}", hafta=gwn, tarih=ko_.strftime("%Y-%m-%d %H:%M"), ev=h, dep=a, p_ev=round(pr[2], 3), p_ber=round(pr[1], 3), p_dep=round(pr[0], 3), p_over25=round(extra["over25"], 3), p_btts=round(extra["btts"], 3), p_home_goal=round(extra["home_goal"], 3), p_away_goal=round(extra["away_goal"], 3),
                           tahmin=["Deplasman", "Beraberlik", "Ev Sahibi"][int(pr.argmax())], ev_musaitlik=round(ah, 2), dep_musaitlik=round(aa, 2)))
         for t, c in ((h, ch), (a, ca)):
             for _, p in c[c.p_play < 1].iterrows(): inj.append(dict(takim=t, oyuncu=p.web_name, oynama_ihtimali=p.p_play, haber=p.news))
@@ -319,9 +346,9 @@ def bar(r):
 
 tr_rows = "".join(
     f"<tr><td>{E(str(r.tarih))}</td><td class=t>{E(str(r.ev))}</td>"
-    f"<td class=t>{E(str(r.dep))}</td><td>{bar(r)}</td><td><b>{E(str(r.tahmin))}</b></td></tr>"
+    f"<td class=t>{E(str(r.dep))}</td><td>{bar(r)}</td><td><b>{E(str(r.tahmin))}</b></td><td>2.5 Üst %{r.p_over25*100:.0f} · KG %{r.p_btts*100:.0f}<br>Ev gol %{r.p_home_goal*100:.0f} · Dep gol %{r.p_away_goal*100:.0f}</td></tr>"
     for r in PR.itertuples()
-) or '<tr><td colspan="5" class="empty">Şu anda bu veri akışında listelenecek gelecek maç bulunamadı.</td></tr>'
+) or '<tr><td colspan="6" class="empty">Şu anda bu veri akışında listelenecek gelecek maç bulunamadı.</td></tr>'
 
 inj_rows = "".join(
     f"<tr><td class=t>{E(str(r.takim))}</td><td class=t>{E(str(r.oyuncu))}</td>"
@@ -447,7 +474,7 @@ footer{{color:#70819a;font-size:11px;padding:12px 2px}}
 <section class="section">
  <div class="section-head"><div><h2>Yaklaşan maçlar</h2><p class="desc">En yakın oynanmamış maç haftasının tahminleri · saatler UTC</p></div>
  <span class="badge">{len(PR)} maç listeleniyor</span></div>
- <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılıklar</th><th>En yüksek olasılık</th></tr></thead><tbody>{tr_rows}</tbody></table></div>
+ <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılıklar</th><th>En yüksek olasılık</th><th>Gol tahminleri</th></tr></thead><tbody>{tr_rows}</tbody></table></div>
  <div class="legend"><span><i style="background:var(--home)"></i>Ev sahibi</span><span><i style="background:var(--draw)"></i>Beraberlik</span><span><i style="background:var(--away)"></i>Deplasman</span></div>
 </section>
 
