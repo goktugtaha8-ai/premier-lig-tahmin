@@ -108,6 +108,10 @@ print(f"Toplam maç: {len(M)} | özellikli: {len(D)} | {NEW} oynanan: {(M.season
 # ------------------------------ 4) Eğitim + geriye dönük test ------------------------------
 def fit_scaler(df): mu = df[FULL].mean(); sc = StandardScaler().fit(df[FULL].fillna(mu)); return lambda d: sc.transform(d[FULL].fillna(mu))
 def mlp(seed): return MLPClassifier(hidden_layer_sizes=HIDDEN, alpha=ALPHA, max_iter=600, random_state=seed)
+D["y_over25"] = ((D.hg + D.ag) >= 3).astype(int)
+D["y_btts"] = ((D.hg > 0) & (D.ag > 0)).astype(int)
+D["y_home_goal"] = (D.hg > 0).astype(int)
+D["y_away_goal"] = (D.ag > 0).astype(int)
 tr, te = D[D.season != NEW], D[D.season == NEW]
 tf = fit_scaler(tr)
 test_models = [mlp(s).fit(tf(tr), tr.y) for s in range(5)]
@@ -120,10 +124,6 @@ retro_logloss = float(log_loss(te.y, Pt, labels=[0, 1, 2]))
 retro_cm = confusion_matrix(te.y, test_pred, labels=[0, 1, 2])
 retro_n = len(te); base_acc = float((te.y == 2).mean())
 # ------------------------------ 4B) Ek ikili tahmin modelleri ------------------------------
-D["y_over25"] = ((D.hg + D.ag) >= 3).astype(int)
-D["y_btts"] = ((D.hg > 0) & (D.ag > 0)).astype(int)
-D["y_home_goal"] = (D.hg > 0).astype(int)
-D["y_away_goal"] = (D.ag > 0).astype(int)
 TASKS = {"over25": ("y_over25", "2.5 Üst"), "btts": ("y_btts", "Karşılıklı gol"), "home_goal": ("y_home_goal", "Ev sahibi gol atar"), "away_goal": ("y_away_goal", "Deplasman gol atar")}
 def fit_binary(df, target, scaler, seeds):
     return [MLPClassifier(hidden_layer_sizes=HIDDEN, alpha=ALPHA, max_iter=600, random_state=100+s).fit(scaler(df), df[target].astype(int)) for s in seeds]
