@@ -119,6 +119,65 @@ retro_macro_f1 = float(f1_score(te.y, test_pred, labels=[0, 1, 2], average="macr
 retro_logloss = float(log_loss(te.y, Pt, labels=[0, 1, 2]))
 retro_cm = confusion_matrix(te.y, test_pred, labels=[0, 1, 2])
 retro_n = len(te); base_acc = float((te.y == 2).mean())
+
+# Dönem projesi teslimi için kullanılan işlenmiş veri setini ve ölçüm özetini sakla.
+dataset_export = D.copy()
+dataset_export["sonuc_etiketi"] = dataset_export["y"].map({0: "Deplasman", 1: "Beraberlik", 2: "Ev Sahibi"})
+dataset_export["veri_bolumu"] = np.where(dataset_export["season"] == NEW, "Test", "Egitim")
+dataset_export.to_csv(f"{CIKTI}/analiz_veri_seti.csv", index=False, encoding="utf-8-sig")
+
+metrics_export = {
+    "project": "Premier League match outcome prediction with MLP",
+    "generated_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "test_season": NEW,
+    "total_matches_joined": int(len(M)),
+    "feature_rows": int(len(D)),
+    "training_rows": int(len(tr)),
+    "test_rows": int(len(te)),
+    "input_feature_count": int(len(FULL)),
+    "architecture": {"hidden_layers": list(HIDDEN), "activation": "relu", "alpha": ALPHA, "max_iter": 600},
+    "test_metrics": {
+        "accuracy": retro_acc,
+        "balanced_accuracy": retro_bal_acc,
+        "macro_f1": retro_macro_f1,
+        "log_loss": retro_logloss,
+        "home_win_baseline_accuracy": base_acc,
+        "difference_vs_home_baseline_percentage_points": (retro_acc - base_acc) * 100,
+    },
+    "class_order": ["Deplasman", "Beraberlik", "Ev Sahibi"],
+    "confusion_matrix": retro_cm.tolist(),
+    "actual_class_counts": {str(k): int(v) for k, v in te.y.value_counts().sort_index().items()},
+    "predicted_class_counts": {str(k): int(v) for k, v in pd.Series(test_pred).value_counts().sort_index().items()},
+    "notes": [
+        "The test season is not used to fit the historical test models.",
+        "The test split is chronological by season, not a random row split.",
+        "open-matchday is used only to reconcile recorded prediction outcomes; it is not a model input.",
+        "The latest FPL/player performance source can lag behind the secondary match-results source."
+    ]
+}
+with open(f"{CIKTI}/tahmin_metrikleri.json", "w", encoding="utf-8") as fp:
+    import json
+    json.dump(metrics_export, fp, ensure_ascii=False, indent=2)
+
+dataset_guide = """# İşlenmiş model veri seti
+
+Bu dosya, Premier Lig maç sonucu tahmini örnek olayında MLP modelinin kullandığı işlenmiş satırları içerir.
+
+- Dosya: analiz_veri_seti.csv
+- Gözlem birimi: bir Premier Lig karşılaşması.
+- Hedef: y ve sonuc_etiketi sütunları (Deplasman=0, Beraberlik=1, Ev Sahibi=2).
+- veri_bolumu: Egitim satırları 2022/23–2025/26 dönemlerini; Test satırları 2026/27 test sezonunu gösterir.
+- season, gw, kickoff, home_team, away_team: karşılaşma tanımlayıcıları.
+- hg, ag: gerçek skor; yalnızca hedef/analiz alanıdır, model girdisi değildir.
+- Model girdileri: son beş maç puan/gol/xG özetleri, Elo farkı, önceki maç dakika geçmişinden türetilen kadro devamlılığı göstergeleri, dinlenme süresi ve takım farkı özellikleri.
+- y, sonuc_etiketi: sınıflandırma hedefi.
+- Kaynak veriler: vaastav/Fantasy-Premier-League ve oladeeayo/pl-catalogue.
+- Geçmiş tahmin sonuçlarını doğrulayan open-matchday CSV akışı model girdisi olarak kullanılmaz.
+
+Bu veri seti, çalıştırma sırasında otomatik oluşturulur. Modelin eğitim/test ayrımını korumak için veri_bolumu alanı kullanılmalıdır. hg ve ag gibi maç sonrası alanlar girdi olarak modele verilmemelidir.
+"""
+with open(f"{CIKTI}/VERI_SETI_KILAVUZU.md", "w", encoding="utf-8") as fp:
+    fp.write(dataset_guide)
 print(
     f"Geriye dönük test ({NEW}, model sadece önceki sezonlarla eğitildi): "
     f"accuracy={retro_acc:.3f} | balanced_accuracy={retro_bal_acc:.3f} | "

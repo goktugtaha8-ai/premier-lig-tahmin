@@ -1,0 +1,59 @@
+name: Validate submission dataset exports
+on:
+  push:
+    branches:
+      - feature/submission-dataset-literature
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Syntax check
+        run: python -m py_compile guncelle.py
+      - name: Run full pipeline
+        run: python guncelle.py
+      - name: Validate submission files
+        run: |
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from pathlib import Path
+          d = pd.read_csv("docs/analiz_veri_seti.csv")
+          m = json.loads(Path("docs/tahmin_metrikleri.json").read_text(encoding="utf-8"))
+          assert len(d) == m["feature_rows"]
+          assert set(d["veri_bolumu"]) == {"Egitim", "Test"}
+          assert d["sonuc_etiketi"].notna().all()
+          assert {"y", "sonuc_etiketi", "veri_bolumu", "home_team", "away_team"}.issubset(d.columns)
+          assert m["training_rows"] + m["test_rows"] == m["feature_rows"]
+          assert len(m["confusion_matrix"]) == 3
+          assert Path("docs/VERI_SETI_KILAVUZU.md").exists()
+          p = pd.read_csv("docs/siradaki_hafta_tahminleri.csv")
+          dates = pd.to_datetime(p["tarih"], errors="coerce")
+          now = pd.Timestamp.now(tz="UTC").tz_localize(None)
+          assert dates.notna().all() and (dates > now).all()
+          print(f"Dataset: {len(d)} rows, {len(d.columns)} columns; train={m['training_rows']}; test={m['test_rows']}.")
+          print("Metrics JSON, data guide and upcoming fixtures all validated.")
+          PY
+      - name: Upload course submission bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: premier-lig-ysa-submission
+          path: |
+            guncelle.py
+            requirements.txt
+            README.md
+            docs/analiz_veri_seti.csv
+            docs/tahmin_metrikleri.json
+            docs/VERI_SETI_KILAVUZU.md
+            docs/LITERATUR_TARAMASI.md
+            docs/siradaki_hafta_tahminleri.csv
+            docs/tahmin_gecmisi.csv
+          if-no-files-found: error
+          retention-days: 30
