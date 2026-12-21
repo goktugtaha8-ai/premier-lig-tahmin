@@ -66,3 +66,12 @@ if (out/"hafta17.html").exists():
         assert match_card(new) in view
         assert k is None or max(new["probs"][k]) >= PRIMARY[k]
         print("LIMIT17", new["home"], k)
+
+    current = json.loads((out/"hafta17-esik50.json").read_text(encoding="utf-8"))
+    view = (out/"hafta17-esik50.html").read_text(encoding="utf-8")
+    assert "en az %50" in view and "Düşük güven" not in view
+    for old, new in zip(sample, current, strict=True):
+        k = new["main"]
+        assert choices(new) and key(old)==key(new) and old["probs"]==new["probs"]
+        assert match_card(new) in view
+        assert k is None or max(new["probs"][k]) >= PRIMARY[k]
