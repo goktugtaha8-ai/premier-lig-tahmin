@@ -108,7 +108,7 @@ for (match_id, team), d in P.groupby(["key", "team"]):
     rows_.append(dict(season=r.season, key=match_id, kickoff=r.kickoff, gw=r.gw, team=team, home=r.home, gf=r.tscore, ga=r.oscore, xgf=d.xg.sum(min_count=1), avail=a, missing=m))
 TM = pd.DataFrame(rows_).sort_values(["kickoff", "key"])
 TM[["avail", "missing"]] = TM.groupby(["season", "team"])[["avail", "missing"]].shift(1)
-M = TM[TM.home].set_index("key").join(TM[~TM.home].set_index("key"), lsuffix="_h", rsuffix="_a", how="inner").reset_index()
+M = TM[TM.home].set_index("key").join(TM[~TM.home].set_index("key"), suffixes=("_h", "_a"), how="inner").reset_index()
 M = M.rename(columns={"season_h": "season", "kickoff_h": "kickoff", "gw_h": "gw", "team_h": "home_team", "team_a": "away_team", "gf_h": "hg", "ga_h": "ag"})
 M = M[(M.hg == M.ga_a) & (M.ag == M.gf_a) & (M.kickoff == M.kickoff_a)].copy()
 M.loc[(M.xgf_h == 0) & (M.xgf_a == 0), ["xgf_h", "xgf_a"]] = np.nan
@@ -119,6 +119,16 @@ M = M.sort_values(["kickoff", "key"]).reset_index(drop=True)
 hist = defaultdict(lambda: deque(maxlen=N_FORM)); elo = {}; last = {}; cur = None
 def get_elo(t): return elo.setdefault(t, 1500.0 if cur == OLD[0] else 1450.0)
 def formvec(t): h = hist[t]; return None if len(h) < N_FORM else np.array(h).mean(0)
+venue = defaultdict(lambda: deque(maxlen=8))
+venue_cols = [f"{side}_Saha_{metric}" for side in ("H","A") for metric in ("Gol","Yenilen","Puansal")]
+def venue_form(h, a):
+    values = []
+    for k in ((h, True), (a, False)):
+        sample = venue[k]
+        values.extend(np.mean(sample, axis=0) if len(sample) >= 3 else [np.nan]*3)
+    return values
+
+venue_rows = []
 rows = []
 for _, r in M.iterrows():
     if r.season != cur:
@@ -129,6 +139,9 @@ for _, r in M.iterrows():
     rest = lambda t: min((r.kickoff - last[t]).days, 14) if t in last else 7
     rows.append(None if fh is None or fa is None else list(fh) + list(fa) + [eh - ea + HFA, r.avail_h, r.avail_a, r.missing_h, r.missing_a, rest(h), rest(a)])
     hp = 3 if r.hg > r.ag else (1 if r.hg == r.ag else 0); ap = 3 if r.hg < r.ag else (1 if r.hg == r.ag else 0)
+    venue_rows.append(venue_form(h, a))
+    venue[h, True].append((r.hg,r.ag,hp))
+    venue[a, False].append((r.ag,r.hg,ap))
     hist[h].append((hp, r.hg, r.ag, r.xgf_h, r.xgf_a)); hist[a].append((ap, r.ag, r.hg, r.xgf_a, r.xgf_h))
     exp = 1 / (1 + 10 ** (-(eh - ea + HFA) / 400)); s = 1 if hp == 3 else (.5 if hp == 1 else 0)
     gd = abs(r.hg - r.ag); mult = 1 if gd <= 1 else (1.5 if gd == 2 else (11 + gd) / 8)
@@ -136,11 +149,12 @@ for _, r in M.iterrows():
 base_cols = [f"{p}_{m}" for p in ("H", "A") for m in ("Puan", "AtilanGol", "YenilenGol", "xG_Atilan", "xG_Yenilen")]
 cols = base_cols + ["Elo_Fark", "H_Musaitlik", "A_Musaitlik", "H_Eksik", "A_Eksik", "H_Dinlenme", "A_Dinlenme"]
 F = pd.DataFrame([r if r is not None else [np.nan] * len(cols) for r in rows], columns=cols)
+F[venue_cols] = pd.DataFrame(venue_rows, columns=venue_cols)
 D = pd.concat([M[["season", "gw", "kickoff", "home_team", "away_team", "hg", "ag", "y"]], F], axis=1)
 def add_diff(df):
     df["Fark_Puan"] = df.H_Puan - df.A_Puan; df["Fark_xG"] = (df.H_xG_Atilan - df.H_xG_Yenilen) - (df.A_xG_Atilan - df.A_xG_Yenilen); return df
 D = add_diff(D).dropna(subset=["H_Puan", "A_Puan"]).reset_index(drop=True)
-FULL = base_cols + ["Elo_Fark", "H_Musaitlik", "A_Musaitlik", "H_Eksik", "A_Eksik", "H_Dinlenme", "A_Dinlenme", "Fark_Puan", "Fark_xG"]
+FULL = base_cols + venue_cols + ["Elo_Fark", "H_Musaitlik", "A_Musaitlik", "H_Eksik", "A_Eksik", "H_Dinlenme", "A_Dinlenme", "Fark_Puan", "Fark_xG"]
 son_mac = M[M.season == NEW].kickoff.max()
 print(f"Toplam maç: {len(M)} | özellikli: {len(D)} | {NEW} oynanan: {(M.season == NEW).sum()} | son maç: {son_mac}")
 
@@ -242,6 +256,7 @@ def pplay(r):
     return float(np.clip(c / 100, 0, 1)) if pd.notna(c) else {"a": 1.0, "d": 0.5}.get(r.status, np.nan)
 def live_form(t):
     return np.array(hist[t]).mean(0) if hist[t] else np.full(5, np.nan)
+pl = pl.copy()
 pl["team"] = pl.team.replace(fix_name)
 pl["p_play"] = pl.apply(pplay, axis=1) if len(pl) else np.nan
 lastp = P[P.season == NEW].sort_values("kickoff").groupby("element").agg(pr_min=("minutes", lambda x: x.tail(5).mean()), pr_pts=("pts", lambda x: x.tail(5).mean()))
@@ -274,6 +289,7 @@ if len(nxt):
         fh, fa = live_form(h), live_form(a)
         ah, mh, ch = team_now(h); aa, ma, ca = team_now(a); eh, ea = get_elo(h), get_elo(a); ko_ = pd.to_datetime(r.kickoff_time, utc=True)
         row = add_diff(pd.DataFrame([list(fh) + list(fa) + [eh - ea + HFA, ah, aa, mh, ma, min((ko_ - last.get(h, ko_ - pd.Timedelta(days=7))).days, 14), min((ko_ - last.get(a, ko_ - pd.Timedelta(days=7))).days, 14)]], columns=cols))
+        row[venue_cols] = venue_form(h, a)
         if stale or row.isna().any().any():
             quality *= .5
         probs = predict(row)[0]

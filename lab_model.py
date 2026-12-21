@@ -16,7 +16,7 @@ def _boundary(times, fraction):
 
 
 def _fit(x, y, times, classes, config):
-    width, alpha, balance = config
+    width, alpha, balance, method = config
     cut = _boundary(times, .82)
     if any(len(np.unique(part)) != classes for part in (y[:cut], y[cut:])):
         raise ValueError("Missing class in training or calibration window")
@@ -35,14 +35,27 @@ def _fit(x, y, times, classes, config):
             group = np.flatnonzero(y[:cut] == label)
             indices = np.r_[indices, rng.choice(group, size - len(group))]
         rng.shuffle(indices)
-    model = MLPClassifier(hidden_layer_sizes=(width,), activation="tanh", alpha=alpha,
-                          random_state=42, max_iter=400, tol=.0005)
-    model.fit(transform(x.iloc[indices]), y[indices])
+    models = []
+    scaled = transform(x.iloc[indices])
+    for seed in (42, 73, 109):
+        model = MLPClassifier(hidden_layer_sizes=(width,), activation="tanh", alpha=alpha,
+                              random_state=seed, max_iter=400, tol=.0005)
+        models.append(model.fit(scaled, y[indices]))
 
     def logits(frame):
-        p = model.predict_proba(transform(frame))
+        features = transform(frame)
+        p = np.mean([m.predict_proba(features) for m in models], axis=0)
         return np.log(np.clip(p[:, 1:], 1e-8, 1)) - np.log(np.clip(p[:, :1], 1e-8, 1))
 
+    if method == "temperature":
+        from scipy.optimize import minimize_scalar
+        from scipy.special import softmax
+        def calibrated(z, t):
+            return softmax(np.column_stack((np.zeros(len(z)), z)) / t, axis=1)
+        z = logits(x.iloc[cut:])
+        optimum = minimize_scalar(lambda t: log_loss(y[cut:], calibrated(z, t)),
+                                  bounds=(.25, 8), method="bounded")
+        return lambda frame: calibrated(logits(frame), optimum.x)
     calibration = LogisticRegression(max_iter=500).fit(logits(x.iloc[cut:]), y[cut:])
     return lambda frame: calibration.predict_proba(logits(frame))
 
@@ -50,7 +63,8 @@ def _fit(x, y, times, classes, config):
 def _select(x, y, times, classes):
     cuts = [_boundary(times, f) for f in (.6, .8)] + [len(y)]
     scores = []
-    for config in ((8, .5, False), (16, 1., True)):
+    for config in ((8, .5, False, "logistic"), (16, 1., True, "logistic"),
+                   (8, .5, False, "temperature")):
         folds = []
         for start, end in zip(cuts, cuts[1:]):
             predict = _fit(x.iloc[:start], y[:start], times[:start], classes, config)
@@ -83,7 +97,7 @@ def _audit(x, y, times, split, classes):
     reference = logistic.predict_proba(scale.transform(test.fillna(mean)))
     majority = int(np.bincount(history).argmax())
     precision, recall, f1, support = precision_recall_fscore_support(
-        actual, pred, labels=labels, zero_division=0)
+        actual, pred, labels=labels, average=None, zero_division=0)
     # Conventional binary Brier; multiclass uses the sum across all classes.
     squared = np.square(probs - np.eye(classes)[actual])
     collapsed = np.unique(pred).size == 1
