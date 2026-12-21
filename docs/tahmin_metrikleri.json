@@ -1,0 +1,64 @@
+{
+  "project": "Premier League match outcome prediction with MLP",
+  "generated_at_utc": "2026-12-21T08:29:42.705121+00:00",
+  "test_season": "2026-27",
+  "total_matches_joined": 1670,
+  "feature_rows": 1586,
+  "training_rows": 1445,
+  "test_rows": 141,
+  "input_feature_count": 19,
+  "architecture": {
+    "hidden_layers": [
+      8
+    ],
+    "activation": "relu",
+    "alpha": 3.0,
+    "max_iter": 600
+  },
+  "test_metrics": {
+    "accuracy": 0.475177304964539,
+    "balanced_accuracy": 0.43857911457438464,
+    "macro_f1": 0.3714987278586273,
+    "log_loss": 1.0362126891635557,
+    "home_win_baseline_accuracy": 0.41843971631205673,
+    "difference_vs_home_baseline_percentage_points": 5.67375886524823
+  },
+  "class_order": [
+    "Deplasman",
+    "Beraberlik",
+    "Ev Sahibi"
+  ],
+  "confusion_matrix": [
+    [
+      20,
+      0,
+      19
+    ],
+    [
+      15,
+      1,
+      27
+    ],
+    [
+      13,
+      0,
+      46
+    ]
+  ],
+  "actual_class_counts": {
+    "0": 39,
+    "1": 43,
+    "2": 59
+  },
+  "predicted_class_counts": {
+    "0": 48,
+    "1": 1,
+    "2": 92
+  },
+  "notes": [
+    "The test season is not used to fit the historical test models.",
+    "The test split is chronological by season, not a random row split.",
+    "open-matchday is used only to reconcile recorded prediction outcomes; it is not a model input.",
+    "The latest FPL/player performance source can lag behind the secondary match-results source."
+  ]
+}

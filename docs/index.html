@@ -60,14 +60,14 @@ footer{color:#70819a;font-size:11px;padding:12px 2px}
  <div><div class="eyebrow">Yapay sinir ağı · Spor analitiği</div>
  <h1>Premier Lig Maç Tahmini</h1>
  <p class="sub">Gelecek fikstür, olasılık dağılımı ve model performansı tek panelde.</p></div>
- <div class="pill"><span class="dot"></span> Son üretim: 20.12.2026 17:33 UTC</div>
+ <div class="pill"><span class="dot"></span> Son üretim: 21.12.2026 08:29 UTC</div>
 </header>
-<div class="notice warn"><strong>Model verisi ve skor doğrulaması ayrı akışlardan geliyor</strong><span>Modelin form/oyuncu veri akışında son işlenen maç 14.12.2026 (5.9 gün önce). <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday</a> sonuç akışı ise 19.12.2026 tarihine kadar 155 tamamlanmış maç sağladı ve 5 tahmin sonucunu ayrıca doğruladı. 4 geçmiş tarihli tahmin hâlâ sonuç bekliyor. İkincil skor kaynağı model eğitim girdilerini değiştirmez.</span></div>
+<div class="notice warn"><strong>Model verisi ve skor doğrulaması ayrı akışlardan geliyor</strong><span>Modelin form/oyuncu veri akışında son işlenen maç 14.12.2026 (6.5 gün önce). <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday</a> sonuç akışı ise 20.12.2026 tarihine kadar 159 tamamlanmış maç sağladı ve 4 tahmin sonucunu ayrıca doğruladı. 0 geçmiş tarihli tahmin hâlâ sonuç bekliyor. İkincil skor kaynağı model eğitim girdilerini değiştirmez.</span></div>
 <div class="metrics">
  <div class="card"><div class="label">Test doğruluğu</div><div class="value">%47.5</div><div class="hint">141 maç · geçmiş sezonlarla eğitim</div></div>
  <div class="card"><div class="label">Dengeli doğruluk</div><div class="value">%43.9</div><div class="hint">Üç sonuç sınıfının ortalama başarısı</div></div>
  <div class="card"><div class="label">Macro F1</div><div class="value">0.371</div><div class="hint">Sınıf bazında precision / recall dengesi</div></div>
- <div class="card"><div class="label">Canlı tahmin doğruluğu</div><div class="value">%60.0</div><div class="hint">3/5 doğrulanmış tahmin</div></div>
+ <div class="card"><div class="label">Canlı tahmin doğruluğu</div><div class="value">%66.7</div><div class="hint">6/9 doğrulanmış tahmin</div></div>
  <div class="card"><div class="label">Ev sahibi baseline</div><div class="value">%41.8</div><div class="hint">Her maça ev sahibi kazanır demek</div></div>
 </div>
 
@@ -98,12 +98,12 @@ footer{color:#70819a;font-size:11px;padding:12px 2px}
 <section class="section">
  <div class="section-head"><div><h2>Tahmin geçmişi</h2><p class="desc">Sonuçları veri kaynağında yayımlanmış tahminler</p></div>
  <input class="search" id="historySearch" type="search" placeholder="Takım veya maç ara..." oninput="filterHistory()"></div>
- <div class="table-wrap"><table id="historyTable"><thead><tr><th>Tarih</th><th>Maç</th><th>Tahmin</th><th>Gerçek sonuç</th><th>Durum</th></tr></thead><tbody><tr><td>2026-12-19</td><td class=t>Liverpool – Spurs</td><td>Ev Sahibi</td><td>Ev Sahibi (2-1)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-19</td><td class=t>Bournemouth – Coventry City</td><td>Ev Sahibi</td><td>Beraberlik (1-1)</td><td><span class="result bad">Yanlış</span></td></tr><tr><td>2026-12-19</td><td class=t>Leeds – Fulham</td><td>Ev Sahibi</td><td>Ev Sahibi (3-0)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-19</td><td class=t>Man City – Hull City</td><td>Ev Sahibi</td><td>Ev Sahibi (2-1)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-19</td><td class=t>Brentford – Newcastle</td><td>Ev Sahibi</td><td>Deplasman (1-4)</td><td><span class="result bad">Yanlış</span></td></tr></tbody></table></div>
+ <div class="table-wrap"><table id="historyTable"><thead><tr><th>Tarih</th><th>Maç</th><th>Tahmin</th><th>Gerçek sonuç</th><th>Durum</th></tr></thead><tbody><tr><td>2026-12-20</td><td class=t>Arsenal – Man Utd</td><td>Ev Sahibi</td><td>Ev Sahibi (3-2)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-20</td><td class=t>Brighton – Ipswich</td><td>Ev Sahibi</td><td>Ev Sahibi (4-0)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-20</td><td class=t>Nott&#x27;m Forest – Everton</td><td>Ev Sahibi</td><td>Ev Sahibi (2-1)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-20</td><td class=t>Sunderland – Crystal Palace</td><td>Ev Sahibi</td><td>Beraberlik (2-2)</td><td><span class="result bad">Yanlış</span></td></tr><tr><td>2026-12-19</td><td class=t>Liverpool – Spurs</td><td>Ev Sahibi</td><td>Ev Sahibi (2-1)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-19</td><td class=t>Bournemouth – Coventry City</td><td>Ev Sahibi</td><td>Beraberlik (1-1)</td><td><span class="result bad">Yanlış</span></td></tr><tr><td>2026-12-19</td><td class=t>Leeds – Fulham</td><td>Ev Sahibi</td><td>Ev Sahibi (3-0)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-19</td><td class=t>Man City – Hull City</td><td>Ev Sahibi</td><td>Ev Sahibi (2-1)</td><td><span class="result ok">Doğru</span></td></tr><tr><td>2026-12-19</td><td class=t>Brentford – Newcastle</td><td>Ev Sahibi</td><td>Deplasman (1-4)</td><td><span class="result bad">Yanlış</span></td></tr></tbody></table></div>
 </section>
 
 <section class="section">
- <div class="section-head"><div><h2>Sonucu henüz alınamayan tahminler</h2><p class="desc">Başlama zamanı geçmiş, ancak veri kaynağında skor görünmeyen maçlar</p></div><span class="badge">4 kayıt</span></div>
- <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Maç</th><th>Model tahmini</th><th>Durum</th></tr></thead><tbody><tr><td>2026-12-20 16:30</td><td class=t>Arsenal – Man Utd</td><td>Ev Sahibi</td><td><span class='result wait'>Sonuç bekleniyor</span></td></tr><tr><td>2026-12-20 14:00</td><td class=t>Brighton – Ipswich</td><td>Ev Sahibi</td><td><span class='result wait'>Sonuç bekleniyor</span></td></tr><tr><td>2026-12-20 14:00</td><td class=t>Nott&#x27;m Forest – Everton</td><td>Ev Sahibi</td><td><span class='result wait'>Sonuç bekleniyor</span></td></tr><tr><td>2026-12-20 14:00</td><td class=t>Sunderland – Crystal Palace</td><td>Ev Sahibi</td><td><span class='result wait'>Sonuç bekleniyor</span></td></tr></tbody></table></div>
+ <div class="section-head"><div><h2>Sonucu henüz alınamayan tahminler</h2><p class="desc">Başlama zamanı geçmiş, ancak veri kaynağında skor görünmeyen maçlar</p></div><span class="badge">0 kayıt</span></div>
+ <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Maç</th><th>Model tahmini</th><th>Durum</th></tr></thead><tbody><tr><td colspan="4" class="empty">Geçmiş tarihli, sonucu bekleyen tahmin bulunmuyor.</td></tr></tbody></table></div>
 </section>
 
 <section class="section">
@@ -111,7 +111,7 @@ footer{color:#70819a;font-size:11px;padding:12px 2px}
  <p class="method">Model, 8 nöronlu tek gizli katmanlı bir MLP sınıflandırıcısının 10 farklı başlangıçla eğitilmiş modellerinin olasılık ortalamasını kullanır. Girdiler; takımların son beş maçtaki puan, gol ve beklenen gol performansı, Elo güç farkı, dinlenme süresi ve önceki maçlardaki dakika ortalamasından türetilen kadro devamlılığı göstergeleridir. Güncel sakatlık ve ceza haberleri ayrı tabloda gösterilir; modelin tarihsel müsaitlik değişkeniyle aynı ölçekte olmadığı için doğrudan modele verilmez.</p>
  <p class="method">Test, 2026-27 sezonundaki 141 maç üzerinde; eğitim ise yalnızca önceki sezonlarda yapılmıştır. Bu tek dönem testi gelecekte aynı başarının garanti olduğu anlamına gelmez. Özellikle beraberlik sınıfında hatalar oluşabilir. Oyuncu ve model girdileri için vaastav/Fantasy-Premier-League ile oladeeayo/pl-catalogue; tamamlanmış maçların tahmin günlüğünü doğrulamak için ayrıca open-matchday sonuç CSV'si kullanılır. İkincil sonuç akışı geçmiş skor etiketlerini kontrol eder, modelin tarihsel özelliklerini veya eğitim setini değiştirmez. Uygulama eğitim ve karar desteği amaçlıdır; bahis önerisi değildir.</p>
 </section>
-<footer>Model özellik akışındaki son işlenen maç: 14.12.2026 · Skor doğrulama akışındaki son maç: 19.12.2026 · Model güncelleme zamanı: 20.12.2026 17:33 UTC · Olasılıklar kesin sonuç vaadi değildir.</footer>
+<footer>Model özellik akışındaki son işlenen maç: 14.12.2026 · Skor doğrulama akışındaki son maç: 20.12.2026 · Model güncelleme zamanı: 21.12.2026 08:29 UTC · Olasılıklar kesin sonuç vaadi değildir.</footer>
 </main>
 <script>
 function filterHistory() {
