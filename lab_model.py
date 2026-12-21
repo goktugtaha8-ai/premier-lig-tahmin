@@ -15,7 +15,7 @@ def _boundary(times, fraction):
     return int(np.searchsorted(times, unique[max(1, int(len(unique) * fraction))]))
 
 
-def _fit(x, y, times, classes, config):
+def _networks(x, y, times, classes, config):
     width, alpha, balance, method = config
     cut = _boundary(times, .82)
     if any(len(np.unique(part)) != classes for part in (y[:cut], y[cut:])):
@@ -47,6 +47,20 @@ def _fit(x, y, times, classes, config):
         p = np.mean([m.predict_proba(features) for m in models], axis=0)
         return np.log(np.clip(p[:, 1:], 1e-8, 1)) - np.log(np.clip(p[:, :1], 1e-8, 1))
 
+    return logits, cut, [m.loss_curve_ for m in models]
+
+
+def _fit(x, y, times, classes, config, cache=None, diagnostics=None):
+    # Cache belongs to one target and one selection run. Only calibration differs.
+    key = (len(y), *config[:3])
+    if cache is None:
+        cache = {}
+    if key not in cache:
+        cache[key] = _networks(x, y, times, classes, config)
+    logits, cut, curves = cache[key]
+    if diagnostics is not None:
+        diagnostics["training_loss"] = [[float(v) for v in curve] for curve in curves]
+    method = config[3]
     if method == "temperature":
         from scipy.optimize import minimize_scalar
         from scipy.special import softmax
@@ -63,11 +77,12 @@ def _fit(x, y, times, classes, config):
 def _select(x, y, times, classes):
     cuts = [_boundary(times, f) for f in (.6, .8)] + [len(y)]
     scores = []
+    cache = {}
     for config in ((8, .5, False, "logistic"), (16, 1., True, "logistic"),
                    (8, .5, False, "temperature")):
         folds = []
         for start, end in zip(cuts, cuts[1:]):
-            predict = _fit(x.iloc[:start], y[:start], times[:start], classes, config)
+            predict = _fit(x.iloc[:start], y[:start], times[:start], classes, config, cache)
             probs = predict(x.iloc[start:end])
             pred = probs.argmax(axis=1)
             folds.append({
@@ -88,7 +103,8 @@ def _audit(x, y, times, split, classes):
     history, actual = y[:split], y[split:]
     past, test = x.iloc[:split], x.iloc[split:]
     config, scores = _select(past, history, times[:split], classes)
-    forecast = _fit(past, history, times[:split], classes, config)
+    diagnostics = {}
+    forecast = _fit(past, history, times[:split], classes, config, diagnostics=diagnostics)
     probs = forecast(test)
     pred = probs.argmax(axis=1)
     mean = past.mean().fillna(0.)
@@ -117,7 +133,7 @@ def _audit(x, y, times, split, classes):
         "log_loss": float(log_loss(actual, probs, labels=labels)),
         "confusion_matrix": confusion_matrix(actual, pred, labels=labels).tolist(),
         "collapsed": bool(collapsed), "constant_class": int(pred[0]) if collapsed else None,
-        "selected_config": config, "walk_forward": scores,
+        **diagnostics, "selected_config": config, "walk_forward": scores,
     }
 
 

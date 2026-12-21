@@ -13,7 +13,7 @@ from pathlib import Path
 from lab_model import train
 from archive import update, key
 from selection import select
-from panel import render
+from panel import render, standings
 
 # ------------------------------ Ayarlar ------------------------------
 OLD = ["2022-23", "2023-24", "2024-25", "2025-26"]     # bitmiş sezonlar (değişmez, önbelleğe alınır)
@@ -309,7 +309,10 @@ cards = [c for c in cards if pd.Timestamp(c["kickoff"]) > publish_at]
 if len(cards) != int((nxt.kickoff_dt > publish_at).sum()) or any(key(c) not in saved for c in cards):
     raise RuntimeError("Fikstür ve tahmin sayıları uyuşmuyor")
 cards = [dict(saved[key(c)], kickoff=c["kickoff"], gw=c["gw"]) for c in cards if key(c) in saved]
+table = standings((r.home_team, r.away_team, r.hg, r.ag) for r in M[M.season == NEW].itertuples())
 for c in cards:
+    for side in ("home", "away"):
+        c[side+"_form"] = table[c[side]][7][-5:] if c[side] in table else []
     p = c["probs"]
     away, draw, home = p["result"]
     preds.append(dict(mac="|".join(key(c)), hafta=c["gw"], tarih=c["kickoff"], ev=c["home"],
@@ -327,4 +330,4 @@ notice = f"<p>Son model maçı (UTC) · {son_mac}</p>"
 if stale:
     notice += "<p><strong>Veri gecikmesi veya eksik kadro bilgisi var. Tahminleri temkinli değerlendirin.</strong></p>"
 notice += '<p><a href="kilit_oyuncu_eksikleri.csv">Kadro eksikleri</a> · <a href="tahmin_gecmisi.csv">Maç sonucu arşivi</a></p>'
-(out / "index.html").write_text(render(cards, metrics, history).replace("</h1>", "</h1>"+notice, 1), encoding="utf-8")
+(out / "index.html").write_text(render(cards, metrics, history, table).replace("</h1>", "</h1>"+notice, 1), encoding="utf-8")
