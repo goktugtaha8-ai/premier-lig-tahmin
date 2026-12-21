@@ -30,3 +30,13 @@ for card in cards:
 assert "YSA Laboratuvarı" in page and page.count("<polyline ") == 15
 assert page.count("Tüm olasılıklar") == len(cards)
 assert all(len(report["training_loss"]) == 3 for report in reports.values())
+
+if (out/"hafta17.html").exists():
+    sample = json.loads((out/"hafta17.json").read_text(encoding="utf-8"))
+    preview_html = (out/"hafta17.html").read_text(encoding="utf-8")
+    assert len(sample) == len(set(map(key,sample))) == preview_html.count("<article>")
+    for c in sample:
+        assert c["gw"] == 17 and choices(c) and match_card(c) in preview_html
+        print("GW17", c["home"], c["away"], c["main"], choices(c)[c["main"]], max(c["probs"][c["main"]]))
+    if cards and cards[0]["gw"] == 16:
+        assert not set(map(key,sample)).intersection(locked)
