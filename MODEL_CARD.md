@@ -6,3 +6,8 @@
 Sonuç sırası deplasman, beraberlik, ev sahibi. Diğer hedefler hayır/evet sırasındadır. İkili Brier pozitif sınıfta, çok sınıflı Brier sınıfların kare hata toplamında hesaplanır. Precision, recall ve F1 makro ortalamadır. Karışıklık matrisinde satırlar gerçek sınıftır.
 
 Test oranları kategori seçimine girdiği için ana seçimin bağımsız performansı yalnızca yayımdan sonraki kilitli arşivle ölçülebilir. Küçük örneklem, veri gecikmesi ve sezon değişimi güveni sınırlar.
+
+## Ayrı tarihsel deney
+experiment.py, analiz_veri_seti.csv içinde bulunan 2022-23 ve 2023-24 maçlarıyla başlar. 2024-25 ve 2025-26 döneminde pazartesi UTC başlangıcında bilgiyi dondurur. Takım adları ve önceki skorlardan özellik üretir. Aynı hafta içinde sonuçlar modele girmez. Kapsam CSV'de yer alan maçlarla sınırlıdır. 2026-27 kullanılmaz.
+
+Deney MLP'si basitleştirilmiş, kalibrasyonsuz bir karşılaştırma modelidir. Canlı sistemin beş hedefli kalibre edilmiş MLP sonuçlarıyla birleştirilmez. Her salı aynı protokol tekrarlanır, tahmin arşivi değişmez. Poisson, lojistik regresyon, Random Forest, XGBoost, eşit ağırlıklı ortalama ve çoğunluk karşılaştırmaları araştırma amaçlıdır. Güncel sakatlık haberleri sadece bilgi amaçlıdır.

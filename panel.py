@@ -52,10 +52,17 @@ def match_card(card):
 
 def history(archive):
     rows = []
+    periods = {}
     correct = 0
     for card in sorted(archive, key=kickoff, reverse=True):
         key = card["main"]
         score = card.get("scores", {}).get(key)
+        season, week = str(card["season"]), str(card["gw"])
+        for period in ((season, None), (season, week)):
+            counts = periods.setdefault(period, [0, 0, 0])
+            counts[0] += int(bool(score))
+            counts[1] += int(score is not None)
+            counts[2] += int(score is None)
         if score is None:
             continue
         correct += int(score)
@@ -64,9 +71,23 @@ def history(archive):
         <td>{escape(card['home'])} – {escape(card['away'])}</td>
         <td>{MARKETS[key]} · {pick}</td><td>{pct(p)}</td>
         <td>{'Doğru' if score else 'Yanlış'}</td></tr>""")
-    if not rows:
+    if not periods:
         return "<p>Henüz sonucu doğrulanmış ana tahmin yok.</p>"
-    return f"""<p>{len(rows)} maçta {correct} doğru ana tahmin · {pct(correct / len(rows))}</p>
+    summary = []
+    for season, week in sorted(periods, key=lambda item: (item[0], item[1] is None,
+                                                          (item[1] or "").zfill(3)), reverse=True):
+        hits, done, pending = periods[season, week]
+        label = "Sezon toplamı" if week is None else f"{escape(week)}. hafta"
+        style = ' class="total"' if week is None else ""
+        summary.append(f"""<tr{style}><td>{escape(season)}</td><td>{label}</td><td>{hits}</td>
+        <td>{done}</td><td>{pending}</td><td>{pct(hits / done if done else None)}</td></tr>""")
+    table = f"""<h3>Canlı tahminler · Sezon ve hafta</h3>
+    <p>Maçtan önce arşivlenen ilk ana tahmin değerlendirilir. Sonucu beklenen maçlar orana dahil edilmez.</p>
+    <div class="scroll"><table><thead><tr><th>Sezon</th><th>Dönem</th><th>Doğru</th>
+    <th>Sonuçlanan</th><th>Bekleyen</th><th>İsabet</th></tr></thead><tbody>{''.join(summary)}</tbody></table></div>"""
+    if not rows:
+        return table + "<p>Henüz sonucu doğrulanmış ana tahmin yok.</p>"
+    return table + f"""<p>{len(rows)} maçta {correct} doğru ana tahmin · {pct(correct / len(rows))}</p>
     <div class="scroll"><table><thead><tr><th>Tarih</th><th>Maç</th><th>Ana tahmin</th>
     <th>Olasılık</th><th>Durum</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>"""
 
@@ -85,7 +106,18 @@ def analysis(metrics):
             val = m.get(k)
             cells += "<td>" + ("—" if val is None else f"{val:.3f}".replace(".", ",")) + "</td>"
         rows.append(f"<tr><td>{name}{diagnosis}</td><td>{escape(str(m.get('test_rows', '—')))}</td>{cells}</tr>")
-    return f"""<p>Kronolojik test sonuçları. Çoğunluk ve lojistik regresyon modelleri karşılaştırma için gösterilir.</p>
+    season = escape(str(metrics.get("result", {}).get("test_season", "—")))
+    return f"""<h3>Yapay Sinir Ağları (YSA) dersi · Proje yöntemi</h3>
+    <p>Her kategori için tek gizli katmanlı çok katmanlı algılayıcı (MLP) üç farklı başlangıçla eğitilir.
+    Üç ağın ortalama olasılıkları, eğitimden sonraki ayrı bir zaman aralığında kalibre edilir.
+    Model ayarları ve kalibrasyon yöntemi, geçmiş sezonlarda eğitim aralığı genişletilerek
+    iki ardışık doğrulama döneminde seçilir.</p>
+    <h3>Geriye dönük test · {season}</h3>
+    <p>Test sezonu model seçimi ve eğitim sırasında ayrı tutulur. Tabloda her kategorinin doğruluğu,
+    çoğunluk sınıfı ve lojistik regresyonla karşılaştırılır. Canlı tahminler için model güncel
+    sonuçlarla yeniden eğitilir. Bu tahminlerin isabeti yukarıdaki arşivden hesaplanır.</p>
+    <p><b>Yorumlama sınırı</b> Aynı test sezonunu tekrar değerlendirmek bağımsız bir doğrulama sağlamaz.
+    Sonuçlara bakarak modelde değişiklik yapmak başarıyı olduğundan yüksek gösterebilir.</p>
     <div class="scroll"><table><thead><tr><th>Kategori</th><th>Maç</th><th>MLP</th><th>Çoğunluk</th>
     <th>Lojistik</th><th>Dengeli doğruluk</th><th>Kesinlik</th><th>Duyarlılık</th><th>F1</th>
     <th>Brier</th><th>Log kaybı</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>"""
@@ -128,7 +160,7 @@ small{font-size:11px;font-weight:bold;letter-spacing:2px;color:#beff79}
 .scroll{overflow:auto}
 table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}
 td,th{text-align:left;padding:12px;border-bottom:1px solid #d6dfd9}
-th{background:#eef1ec}
+th,.total{background:#eef1ec;font-weight:bold}
 footer{padding:16px 0}
 """
 
