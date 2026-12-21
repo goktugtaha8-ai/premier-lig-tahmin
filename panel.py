@@ -103,8 +103,6 @@ def match_card(card):
     main = card["main"]
     if main is not None:
         label, prob = choice(card, main)
-    confidence = escape(card["confidence"])
-    tone = "warn" if confidence == "Düşük" else ""
     rows = []
     info = ""
     academic = card.get("rule") == "academic"
@@ -123,7 +121,7 @@ def match_card(card):
     <div class="track"><div style="width:{float(prob)*100:.3f}%"></div></div>{info}</section>""" if main is not None else "    <section><b>Güvenilir tahmin bulunamadı</b></section>"
     return f"""<article>
     <header><time>{kickoff(card):%d.%m.%Y · %H:%M}</time>
-    <span class="{tone}">{confidence} güven</span></header>
+    </header>
     <h2>{escape(card['home'])} <i>–</i> {escape(card['away'])}</h2>
     <div class="forms">{badges(card.get("home_form", []))}<span></span>{badges(card.get("away_form", []))}</div>
 {hero}
@@ -285,7 +283,7 @@ def render(cards, metrics, archive, table=None):
     <body><nav><b>Premier League AI Lab</b><div><a href="#puan">Puan durumu</a><a href="#gecmis">Geçmiş</a>
     <a href="#analiz">YSA Laboratuvarı</a></div></nav><main><small>PREMIER LEAGUE &nbsp; / &nbsp; MAÇ MERKEZİ</small><h1>Maç tahminleri</h1>
     <p>Saatler Türkiye saatidir. Yüzdeler kalibre edilmiş model olasılıklarını gösterir.
-    Güven düzeyi ayrıca veri kalitesini ve geçmiş performansı dikkate alır.</p>
+    Veri eksikleri tahminleri etkileyebilir.</p>
     {fixtures}<div class="report" id="puan"><h2>Puan durumu</h2>{league(table)}</div><div class="report" id="gecmis"><h2>Tahmin geçmişi</h2>{history(archive)}</div>
     <div class="report" id="analiz"><h2>Model analizi</h2>{analysis(metrics)}<h2>YSA Laboratuvarı</h2><p>Üç başlangıç için eğitim kaybı ve ayrı doğrulama dönemleri. Daha düşük log kaybı daha iyi olasılık tahmini anlamına gelir.</p>{laboratory(metrics)}
     <p><a href="tahmin_metrikleri.json" download>Deney sonuçları (JSON)</a> · <a href="analiz_veri_seti.csv" download>Veri seti (CSV)</a></p></div>
@@ -296,11 +294,11 @@ def preview_page(cards, created, latest):
     rows = ""
     for c in cards:
         if c["main"] is None:
-            rows += f"""<tr><td>{kickoff(c):%d.%m · %H:%M}</td><td>{escape(c['home'])} – {escape(c['away'])}</td><td>Güvenilir tahmin bulunamadı</td><td>—</td><td>—</td></tr>"""
+            rows += f"""<tr><td>{kickoff(c):%d.%m · %H:%M}</td><td>{escape(c['home'])} – {escape(c['away'])}</td><td>Güvenilir tahmin bulunamadı</td><td>—</td></tr>"""
             continue
         pick, prob = choice(c, c["main"])
         rows += f"""<tr><td>{kickoff(c):%d.%m · %H:%M}</td><td>{escape(c['home'])} – {escape(c['away'])}</td>
-        <td>{MARKETS[c['main']]} · {pick}</td><td>{pct(prob)}</td><td>{c['confidence']}</td></tr>"""
+        <td>{MARKETS[c['main']]} · {pick}</td><td>{pct(prob)}</td></tr>"""
     return f"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>17. hafta · Maç Tahmini</title><style>{CSS}
@@ -308,6 +306,6 @@ def preview_page(cards, created, latest):
     </style></head><body><nav><b>Premier League AI Lab</b><a href="index.html">Güncel tahminler</a></nav>
     <main><small>2026–27 · YSA UYGULAMASI · ÖN İZLEME</small><h1>17. hafta</h1>
     <p>{created.astimezone(TR):%d.%m.%Y %H:%M} TSİ · {len(cards)} maç · Son model maçı {latest:%d.%m.%Y}</p>
-    <p>16. hafta tamamlanmadan üretilen bu tahminler sabittir. Eksik maç verileri güveni düşürür. Bu örnekler canlı isabet hesabına katılmaz.</p>
-    <div class="report scroll"><table><thead><tr><th>Tarih (TSİ)</th><th>Karşılaşma</th><th>Ana tahmin</th><th>Olasılık</th><th>Güven</th></tr></thead><tbody>{rows}</tbody></table></div>
+    <p>16. hafta tamamlanmadan üretilen bu tahminler sabittir. Eksik maç verileri tahminleri etkileyebilir. Bu örnekler canlı isabet hesabına katılmaz.</p>
+    <div class="report scroll"><table><thead><tr><th>Tarih (TSİ)</th><th>Karşılaşma</th><th>Ana tahmin</th><th>Olasılık</th></tr></thead><tbody>{rows}</tbody></table></div>
     <h2>Maç ayrıntıları</h2><div class="grid">{''.join(match_card(c) for c in cards)}</div></main></body></html>"""

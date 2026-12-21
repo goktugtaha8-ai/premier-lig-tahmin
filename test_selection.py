@@ -22,6 +22,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(html.count("ANA TAHMİN"), 1)
         self.assertIn("02.12.2026 · 01:30", html)
         self.assertNotIn("<A>", html)
+        self.assertNotIn("Düşük güven", html)
         for name in MARKETS.values():
             self.assertIn(name, html)
 
@@ -32,9 +33,14 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(select(self.p,self.m,[],1)[0])
 
     def test_thresholds(self):
-        for k in ("result","over25","btts"):
-            self.m[k]["collapsed"] = False
-        self.p.update(result=[.3999,.30,.3001], over25=[.4501,.5499], btts=[.5,.5])
-        self.assertIsNone(select(self.p,self.m,[],1)[0])
-        for k, vector in zip(("result","over25","btts"),([.40,.30,.30],[.55,.45],[.45,.55])):
-            self.assertEqual(select(dict(self.p, **{k:vector}),self.m,[],.5)[0], k)
+        for k in ("result", "over25", "btts"):
+            with self.subTest(task=k):
+                metrics = {name: dict(m, collapsed=name != k) for name, m in self.m.items()}
+                def pick(vector):
+                    return select({**self.p, k: vector}, metrics, [], .5)[0]
+                if k == "result":
+                    self.assertIsNone(pick([.3999, .30, .3001]))
+                    self.assertEqual(pick([.40, .30, .30]), k)
+                else:
+                    for vector in ([.50, .50], [.49, .51], [.51, .49]):
+                        self.assertEqual(pick(vector), k)
