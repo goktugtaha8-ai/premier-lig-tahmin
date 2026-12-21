@@ -40,3 +40,10 @@ if (out/"hafta17.html").exists():
         print("GW17", c["home"], c["away"], c["main"], choices(c)[c["main"]], max(c["probs"][c["main"]]))
     if cards and cards[0]["gw"] == 16:
         assert not set(map(key,sample)).intersection(locked)
+
+    revised = json.loads((out/"hafta17-v2.json").read_text(encoding="utf-8"))
+    view = (out/"hafta17-v2.html").read_text(encoding="utf-8")
+    for old, new in zip(sample, revised, strict=True):
+        assert key(old)==key(new) and old["probs"]==new["probs"]
+        assert match_card(new) in view
+        print("NEW17", new["home"],new["main"],choices(new)[new["main"]],max(new["probs"][new["main"]]))
