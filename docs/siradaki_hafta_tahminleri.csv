@@ -1,2 +1,2 @@
-mac,hafta,tarih,ev,dep,p_ev,p_ber,p_dep,tahmin,ev_musaitlik,dep_musaitlik
-2026-27|Chelsea|Aston Villa,16,2026-12-21 20:00,Chelsea,Aston Villa,0.335,0.261,0.403,Deplasman,0.85,0.78
+mac,hafta,tarih,ev,dep,p_ev,p_ber,p_dep,p_over25,p_btts,p_home_goal,p_away_goal,tahmin,ev_musaitlik,dep_musaitlik
+2026-27|Chelsea|Aston Villa,16,2026-12-21 20:00,Chelsea,Aston Villa,0.335,0.261,0.403,0.617,0.548,0.738,0.767,Deplasman,0.85,0.78

@@ -1,12 +1,54 @@
 {
   "project": "Premier League match outcome prediction with MLP",
-  "generated_at_utc": "2026-12-21T08:29:42.705121+00:00",
+  "generated_at_utc": "2026-12-21T08:55:39.476496+00:00",
   "test_season": "2026-27",
   "total_matches_joined": 1670,
   "feature_rows": 1586,
   "training_rows": 1445,
   "test_rows": 141,
   "input_feature_count": 19,
+  "additional_prediction_tasks": {
+    "over25": {
+      "label": "2.5 Üst",
+      "test_rows": 141,
+      "positive_rate": 0.5035460992907801,
+      "accuracy": 0.5035460992907801,
+      "majority_baseline_accuracy": 0.5035460992907801,
+      "brier_score": 0.25003861776951364,
+      "log_loss": 0.6930102088349259,
+      "positive_recall": 1.0
+    },
+    "btts": {
+      "label": "Karşılıklı gol",
+      "test_rows": 141,
+      "positive_rate": 0.5319148936170213,
+      "accuracy": 0.5319148936170213,
+      "majority_baseline_accuracy": 0.5319148936170213,
+      "brier_score": 0.24918752001643693,
+      "log_loss": 0.6914275710632979,
+      "positive_recall": 1.0
+    },
+    "home_goal": {
+      "label": "Ev sahibi gol atar",
+      "test_rows": 141,
+      "positive_rate": 0.7446808510638298,
+      "accuracy": 0.7446808510638298,
+      "majority_baseline_accuracy": 0.7446808510638298,
+      "brier_score": 0.18769159306326258,
+      "log_loss": 0.5629458070077871,
+      "positive_recall": 1.0
+    },
+    "away_goal": {
+      "label": "Deplasman gol atar",
+      "test_rows": 141,
+      "positive_rate": 0.723404255319149,
+      "accuracy": 0.723404255319149,
+      "majority_baseline_accuracy": 0.723404255319149,
+      "brier_score": 0.19404924310128605,
+      "log_loss": 0.5737294588673656,
+      "positive_recall": 1.0
+    }
+  },
   "architecture": {
     "hidden_layers": [
       8

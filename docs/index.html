@@ -60,9 +60,9 @@ footer{color:#70819a;font-size:11px;padding:12px 2px}
  <div><div class="eyebrow">Yapay sinir ağı · Spor analitiği</div>
  <h1>Premier Lig Maç Tahmini</h1>
  <p class="sub">Gelecek fikstür, olasılık dağılımı ve model performansı tek panelde.</p></div>
- <div class="pill"><span class="dot"></span> Son üretim: 21.12.2026 08:29 UTC</div>
+ <div class="pill"><span class="dot"></span> Son üretim: 21.12.2026 08:55 UTC</div>
 </header>
-<div class="notice warn"><strong>Model verisi ve skor doğrulaması ayrı akışlardan geliyor</strong><span>Modelin form/oyuncu veri akışında son işlenen maç 14.12.2026 (6.5 gün önce). <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday</a> sonuç akışı ise 20.12.2026 tarihine kadar 159 tamamlanmış maç sağladı ve 4 tahmin sonucunu ayrıca doğruladı. 0 geçmiş tarihli tahmin hâlâ sonuç bekliyor. İkincil skor kaynağı model eğitim girdilerini değiştirmez.</span></div>
+<div class="notice warn"><strong>Model verisi ve skor doğrulaması ayrı akışlardan geliyor</strong><span>Modelin form/oyuncu veri akışında son işlenen maç 14.12.2026 (6.5 gün önce). <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday</a> sonuç akışı ise 20.12.2026 tarihine kadar 159 tamamlanmış maç sağladı ve 0 tahmin sonucunu ayrıca doğruladı. 0 geçmiş tarihli tahmin hâlâ sonuç bekliyor. İkincil skor kaynağı model eğitim girdilerini değiştirmez.</span></div>
 <div class="metrics">
  <div class="card"><div class="label">Test doğruluğu</div><div class="value">%47.5</div><div class="hint">141 maç · geçmiş sezonlarla eğitim</div></div>
  <div class="card"><div class="label">Dengeli doğruluk</div><div class="value">%43.9</div><div class="hint">Üç sonuç sınıfının ortalama başarısı</div></div>
@@ -72,9 +72,14 @@ footer{color:#70819a;font-size:11px;padding:12px 2px}
 </div>
 
 <section class="section">
+ <div class="section-head"><div><h2>Ek tahmin modelleri</h2><p class="desc">Aynı kronolojik test döneminde ölçülen bağımsız ikili MLP modelleri</p></div></div>
+ <div class="table-wrap"><table><thead><tr><th>Görev</th><th>Doğruluk</th><th>Çoğunluk baseline</th><th>Brier</th><th>Log-loss</th><th>Pozitif recall</th></tr></thead><tbody><tr><td class=t>2.5 Üst</td><td>50.4%</td><td>50.4%</td><td>0.250</td><td>0.693</td><td>100.0%</td></tr><tr><td class=t>Karşılıklı gol</td><td>53.2%</td><td>53.2%</td><td>0.249</td><td>0.691</td><td>100.0%</td></tr><tr><td class=t>Ev sahibi gol atar</td><td>74.5%</td><td>74.5%</td><td>0.188</td><td>0.563</td><td>100.0%</td></tr><tr><td class=t>Deplasman gol atar</td><td>72.3%</td><td>72.3%</td><td>0.194</td><td>0.574</td><td>100.0%</td></tr></tbody></table></div>
+</section>
+
+<section class="section">
  <div class="section-head"><div><h2>Yaklaşan maçlar</h2><p class="desc">En yakın oynanmamış maç haftasının tahminleri · saatler UTC</p></div>
  <span class="badge">1 maç listeleniyor</span></div>
- <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılıklar</th><th>En yüksek olasılık</th></tr></thead><tbody><tr><td>2026-12-21 20:00</td><td class=t>Chelsea</td><td class=t>Aston Villa</td><td><div class="bar"><span class="h" style="width:33.5%">34</span><span class="d" style="width:26.1%">26</span><span class="a" style="width:40.3%">40</span></div></td><td><b>Deplasman</b></td></tr></tbody></table></div>
+ <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Ev sahibi</th><th>Deplasman</th><th>Olasılıklar</th><th>En yüksek olasılık</th><th>Gol tahminleri</th></tr></thead><tbody><tr><td>2026-12-21 20:00</td><td class=t>Chelsea</td><td class=t>Aston Villa</td><td><div class="bar"><span class="h" style="width:33.5%">34</span><span class="d" style="width:26.1%">26</span><span class="a" style="width:40.3%">40</span></div></td><td><b>Deplasman</b></td><td>2.5 Üst %62 · KG %55<br>Ev gol %74 · Dep gol %77</td></tr></tbody></table></div>
  <div class="legend"><span><i style="background:var(--home)"></i>Ev sahibi</span><span><i style="background:var(--draw)"></i>Beraberlik</span><span><i style="background:var(--away)"></i>Deplasman</span></div>
 </section>
 
@@ -111,7 +116,7 @@ footer{color:#70819a;font-size:11px;padding:12px 2px}
  <p class="method">Model, 8 nöronlu tek gizli katmanlı bir MLP sınıflandırıcısının 10 farklı başlangıçla eğitilmiş modellerinin olasılık ortalamasını kullanır. Girdiler; takımların son beş maçtaki puan, gol ve beklenen gol performansı, Elo güç farkı, dinlenme süresi ve önceki maçlardaki dakika ortalamasından türetilen kadro devamlılığı göstergeleridir. Güncel sakatlık ve ceza haberleri ayrı tabloda gösterilir; modelin tarihsel müsaitlik değişkeniyle aynı ölçekte olmadığı için doğrudan modele verilmez.</p>
  <p class="method">Test, 2026-27 sezonundaki 141 maç üzerinde; eğitim ise yalnızca önceki sezonlarda yapılmıştır. Bu tek dönem testi gelecekte aynı başarının garanti olduğu anlamına gelmez. Özellikle beraberlik sınıfında hatalar oluşabilir. Oyuncu ve model girdileri için vaastav/Fantasy-Premier-League ile oladeeayo/pl-catalogue; tamamlanmış maçların tahmin günlüğünü doğrulamak için ayrıca open-matchday sonuç CSV'si kullanılır. İkincil sonuç akışı geçmiş skor etiketlerini kontrol eder, modelin tarihsel özelliklerini veya eğitim setini değiştirmez. Uygulama eğitim ve karar desteği amaçlıdır; bahis önerisi değildir.</p>
 </section>
-<footer>Model özellik akışındaki son işlenen maç: 14.12.2026 · Skor doğrulama akışındaki son maç: 20.12.2026 · Model güncelleme zamanı: 21.12.2026 08:29 UTC · Olasılıklar kesin sonuç vaadi değildir.</footer>
+<footer>Model özellik akışındaki son işlenen maç: 14.12.2026 · Skor doğrulama akışındaki son maç: 20.12.2026 · Model güncelleme zamanı: 21.12.2026 08:55 UTC · Olasılıklar kesin sonuç vaadi değildir.</footer>
 </main>
 <script>
 function filterHistory() {
