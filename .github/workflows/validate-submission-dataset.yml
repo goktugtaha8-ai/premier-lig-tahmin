@@ -41,3 +41,19 @@ jobs:
           print(f"Dataset: {len(d)} rows, {len(d.columns)} columns; train={m['training_rows']}; test={m['test_rows']}.")
           print("Metrics JSON, data guide and upcoming fixtures all validated.")
           PY
+      - name: Upload course submission bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: premier-lig-ysa-submission
+          path: |
+            guncelle.py
+            requirements.txt
+            README.md
+            docs/analiz_veri_seti.csv
+            docs/tahmin_metrikleri.json
+            docs/VERI_SETI_KILAVUZU.md
+            docs/LITERATUR_TARAMASI.md
+            docs/siradaki_hafta_tahminleri.csv
+            docs/tahmin_gecmisi.csv
+          if-no-files-found: error
+          retention-days: 30
