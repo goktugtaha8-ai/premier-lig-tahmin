@@ -162,6 +162,7 @@ def train(D, FULL, test_season=None):
         y = target.to_numpy(dtype=int)
         classes = 3 if task == "result" else 2
         report = _audit(x, y, times, split, classes)
+        report["class_rates"] = (np.bincount(y[:split], minlength=classes)/split).tolist()
         report["test_season"] = str(test_season)
         metrics[task] = report
         models[task] = _fit(x, y, times, classes, report["selected_config"])
