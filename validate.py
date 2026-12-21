@@ -20,3 +20,9 @@ for card in cards:
     for field in ("main", "confidence", "probs"):
         assert card[field] == locked[key(card)][field]
 print(f"{len(cards)} maç kartı, {len(history)} arşiv kaydı doğrulandı.")
+
+reports = json.loads((out/"tahmin_metrikleri.json").read_text(encoding="utf-8"))["tasks"]
+for name, report in reports.items():
+    print(name, {k: report[k] for k in ("test_rows","accuracy","baseline","logistic_accuracy","collapsed","log_loss")})
+for card in cards:
+    print(card["home"], card["away"], card["main"], card["confidence"], max(card["probs"][card["main"]]))

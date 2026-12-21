@@ -21,7 +21,7 @@ NEW = os.environ.get("SEZON", "2026-27")                  # güncel sezon (her �
 FPL = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data"
 PLC = f"https://raw.githubusercontent.com/oladeeayo/pl-catalogue/main/data/{NEW}"
 VERI, CIKTI = "veri", "docs"
-HIDDEN, ALPHA, N_FORM, K_ELO, HFA = (8,), 3.0, 5, 20, 65   # hiperparametreler (v2'de doğrulama setiyle seçildi)
+N_FORM, K_ELO, HFA = 5, 20, 65   # hiperparametreler (v2'de doğrulama setiyle seçildi)
 fix_name = {"Ipswich Town": "Ipswich"}
 os.makedirs(VERI, exist_ok=True); os.makedirs(CIKTI, exist_ok=True)
 
@@ -158,7 +158,7 @@ test_season = metrics["result"]["test_season"]
 # Dönem projesi teslimi için kullanılan işlenmiş veri setini ve ölçüm özetini sakla.
 dataset_export = D.copy()
 dataset_export["sonuc_etiketi"] = dataset_export["y"].map({0: "Deplasman", 1: "Beraberlik", 2: "Ev Sahibi"})
-dataset_export["veri_bolumu"] = np.where(dataset_export["season"] == NEW, "Test", "Egitim")
+dataset_export["veri_bolumu"] = np.where(dataset_export["season"] == test_season, "Test", "Egitim")
 dataset_export.to_csv(f"{CIKTI}/analiz_veri_seti.csv", index=False, encoding="utf-8-sig")
 
 dataset_guide = """# İşlenmiş model veri seti
@@ -263,6 +263,7 @@ if pending.kickoff_dt.isna().any():
     warnings.warn("Tarihi belirsiz maçlar sonraki güncellemede yeniden kontrol edilecek.")
 nxt = pending[pending.kickoff_dt > now_utc].dropna(subset=["gw", "home_team", "away_team"]).sort_values("kickoff_dt")
 preds, inj = [], []
+nxt = nxt[~nxt.apply(lambda r: (NEW, nm(r.home_team), nm(r.away_team)) in results, axis=1)] if len(nxt) else nxt
 if len(nxt):
     gwn = int(nxt.gw.iloc[0]); nxt = nxt[nxt.gw == gwn]
     for _, r in nxt.iterrows():
@@ -284,6 +285,8 @@ if len(nxt):
 
 history = update(archive_path, cards, results)
 saved = {key(r): r for r in history}
+if len(cards) != len(nxt) or any(key(c) not in saved for c in cards):
+    raise RuntimeError("Fikstür ve tahmin sayıları uyuşmuyor")
 cards = [dict(saved[key(c)], kickoff=c["kickoff"], gw=c["gw"]) for c in cards if key(c) in saved]
 for c in cards:
     p = c["probs"]
