@@ -14,4 +14,4 @@ Katı çoğunluk filtresi yerine 0,8p + 0,2(p−f) + doğruluk farkı + 0,2 arş
 ## Akademik ana seçim
 Takım golü iki yardımcı görevdir. Yeni seçimler maç sonucu, toplam 2,5 gol ve karşılıklı gol ile sınırlıdır. 0,8(p−f) + 0,2p + 0,5 doğruluk farkı + 0,2 arşiv düzeltmesi bir sıralama ölçütüdür. f, seçilen sınıfın geçmiş eğitim sıklığıdır. Fark isabet kazancı değildir. Eski arşiv ve önceki sunum kopyaları korunur.
 
-Asgari olasılık maç sonucu için %40, 2,5 gol ve karşılıklı gol için %55 dahil. Eşiği geçen ve tek sınıfa çökmeyen aday yoksa ana tahmin boş kalır ve isabet hesabına girmez. Eşikler kullanıcı tercihidir.
+Asgari olasılık maç sonucu için %40, 2,5 gol ve karşılıklı gol için %50 dahil. Eşiği geçen ve tek sınıfa çökmeyen aday yoksa ana tahmin boş kalır ve isabet hesabına girmez. Eşikler kullanıcı tercihidir.
