@@ -36,7 +36,7 @@ def select(probs, metrics, history, quality):
         lift = acc - audit["baseline"]
         certainty = 1 + sum(x * log(x) for x in p if x) / log(len(p))
         freq = audit.get("class_rates", [audit["baseline"]]*len(p))[pick]
-        score = .4*p[pick] + .6*(p[pick]-freq) + lift + .2*(realized-acc) + .1*certainty
+        score = .8*p[pick] + .2*(p[pick]-freq) + lift + .2*(realized-acc) + .1*certainty
         eligible = not audit["collapsed"] and lift > 0
         level = "Düşük"
         if eligible and quality >= .85 and p[pick] >= .60 and audit["test_rows"] >= 80:

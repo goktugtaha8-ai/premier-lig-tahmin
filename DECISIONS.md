@@ -7,4 +7,6 @@
 - Ana kaynağa öncelik ver. open-matchday yalnızca sonuç doğrular. Maç öncesi oyuncu istatistikleri bu akıştan türetilemez.
 
 ## Yeni ana seçim
-Katı çoğunluk filtresi yerine 0,4p + 0,6(p−f) + doğruluk farkı + 0,2 arşiv düzeltmesi + 0,1 normalize kesinlik kullanılır. f seçilen sınıfın eğitim sıklığıdır. Veri kalitesi güven düzeyini etkiler. Puan olasılık değildir. Tek sınıf üreten modeller geriye alınır. İlk ön izleme korunur.
+Katı çoğunluk filtresi yerine 0,8p + 0,2(p−f) + doğruluk farkı + 0,2 arşiv düzeltmesi + 0,1 normalize kesinlik kullanılır. f seçilen sınıfın eğitim sıklığıdır. Veri kalitesi güven düzeyini etkiler. Puan olasılık değildir. Tek sınıf üreten modeller geriye alınır. İlk ön izleme korunur.
+
+2025–26 (375 maç) geliştirme örneklemidir. 0,6 sıklık cezası ile 231 doğru nedeniyle ceza azaltıldı. Bu dönem bağımsız test değildir.
