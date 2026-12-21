@@ -2,7 +2,7 @@ import unittest
 from collections import Counter
 import pandas as pd
 from lab_model import train
-from selection import select, legacy
+from selection import select, legacy, previous
 from archive import choices
 
 class Ranking(unittest.TestCase):
@@ -14,12 +14,14 @@ class Ranking(unittest.TestCase):
         self.assertLess(past.kickoff.max(),test.kickoff.min())
         predict, audit = train(past,features,"2024-25")
         predictions = predict(test[features])
-        for rule in (legacy,select):
+        for rule in (legacy,previous,select):
             counts = Counter()
             hits = baseline = 0
             for row, p in zip(test.itertuples(),predictions,strict=True):
                 k, level = rule(p,audit,[],.5)
                 self.assertEqual(level,"Düşük")
+                if rule is select:
+                    self.assertIn(k, ("result","over25","btts"))
                 counts[k]+=1
                 y = row.y if k=="result" else getattr(row,"y_"+k)
                 hits += int(choices(dict(probs=p,main=k))[k]==y)
