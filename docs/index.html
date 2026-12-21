@@ -37,7 +37,7 @@ small{font-size:11px;font-weight:bold;letter-spacing:2px;color:#beff79}
 .scroll{overflow:auto}
 table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}
 td,th{text-align:left;padding:12px;border-bottom:1px solid #d6dfd9}
-th{background:#eef1ec}
+th,.total{background:#eef1ec;font-weight:bold}
 footer{padding:16px 0}
 </style></head>
     <body><nav><b>Premier League AI Lab</b><div><a href="#gecmis">Tahmin geçmişi</a>
@@ -51,9 +51,24 @@ footer{padding:16px 0}
     <section><small>ANA TAHMİN</small>
     <div class="hero"><div>Karşılıklı gol<br><b>Evet</b></div><strong>%56,6</strong></div>
     <div class="track"><div style="width:56.555%"></div></div></section>
-    <div class="line"><span>Maç sonucu</span><b>Aston Villa</b><strong>%37,2</strong></div><div class="line"><span>Toplam gol</span><b>2,5 Üst</b><strong>%58,2</strong></div><div class="line"><span>Ev sahibi gol atar</span><b>Evet</b><strong>%72,8</strong></div><div class="line"><span>Deplasman gol atar</span><b>Evet</b><strong>%82,3</strong></div></article></div><div class="report" id="gecmis"><h2>Tahmin geçmişi</h2><p>Henüz sonucu doğrulanmış ana tahmin yok.</p></div>
-    <div class="report" id="analiz"><h2>Model analizi</h2><p>Kronolojik test sonuçları. Çoğunluk ve lojistik regresyon modelleri karşılaştırma için gösterilir.</p>
+    <div class="line"><span>Maç sonucu</span><b>Aston Villa</b><strong>%37,2</strong></div><div class="line"><span>Toplam gol</span><b>2,5 Üst</b><strong>%58,2</strong></div><div class="line"><span>Ev sahibi gol atar</span><b>Evet</b><strong>%72,8</strong></div><div class="line"><span>Deplasman gol atar</span><b>Evet</b><strong>%82,3</strong></div></article></div><div class="report" id="gecmis"><h2>Tahmin geçmişi</h2><h3>Canlı tahminler · Sezon ve hafta</h3>
+    <p>Maçtan önce arşivlenen ilk ana tahmin değerlendirilir. Sonucu beklenen maçlar orana dahil edilmez.</p>
+    <div class="scroll"><table><thead><tr><th>Sezon</th><th>Dönem</th><th>Doğru</th>
+    <th>Sonuçlanan</th><th>Bekleyen</th><th>İsabet</th></tr></thead><tbody><tr class="total"><td>2026-27</td><td>Sezon toplamı</td><td>0</td>
+        <td>0</td><td>1</td><td>—</td></tr><tr><td>2026-27</td><td>16. hafta</td><td>0</td>
+        <td>0</td><td>1</td><td>—</td></tr></tbody></table></div><p>Henüz sonucu doğrulanmış ana tahmin yok.</p></div>
+    <div class="report" id="analiz"><h2>Model analizi</h2><h3>Yapay Sinir Ağları (YSA) dersi · Proje yöntemi</h3>
+    <p>Her kategori için tek gizli katmanlı çok katmanlı algılayıcı (MLP) üç farklı başlangıçla eğitilir.
+    Üç ağın ortalama olasılıkları, eğitimden sonraki ayrı bir zaman aralığında kalibre edilir.
+    Model ayarları ve kalibrasyon yöntemi, geçmiş sezonlarda eğitim aralığı genişletilerek
+    iki ardışık doğrulama döneminde seçilir.</p>
+    <h3>Geriye dönük test · 2026-27</h3>
+    <p>Test sezonu model seçimi ve eğitim sırasında ayrı tutulur. Tabloda her kategorinin doğruluğu,
+    çoğunluk sınıfı ve lojistik regresyonla karşılaştırılır. Canlı tahminler için model güncel
+    sonuçlarla yeniden eğitilir. Bu tahminlerin isabeti yukarıdaki arşivden hesaplanır.</p>
+    <p><b>Yorumlama sınırı</b> Aynı test sezonunu tekrar değerlendirmek bağımsız bir doğrulama sağlamaz.
+    Sonuçlara bakarak modelde değişiklik yapmak başarıyı olduğundan yüksek gösterebilir.</p>
     <div class="scroll"><table><thead><tr><th>Kategori</th><th>Maç</th><th>MLP</th><th>Çoğunluk</th>
     <th>Lojistik</th><th>Dengeli doğruluk</th><th>Kesinlik</th><th>Duyarlılık</th><th>F1</th>
     <th>Brier</th><th>Log kaybı</th></tr></thead><tbody><tr><td>Maç sonucu</td><td>141</td><td>%41,1</td><td>%41,8</td><td>%45,4</td><td>%38,9</td><td>%27,1</td><td>%38,9</td><td>%31,9</td><td>0,634</td><td>1,052</td></tr><tr><td>Toplam gol</td><td>141</td><td>%54,6</td><td>%50,4</td><td>%54,6</td><td>%54,4</td><td>%57,7</td><td>%54,4</td><td>%48,9</td><td>0,248</td><td>0,690</td></tr><tr><td>Karşılıklı gol</td><td>141</td><td>%57,4</td><td>%53,2</td><td>%55,3</td><td>%55,8</td><td>%57,9</td><td>%55,8</td><td>%53,5</td><td>0,248</td><td>0,688</td></tr><tr><td>Ev sahibi gol atar</td><td>141</td><td>%73,8</td><td>%74,5</td><td>%75,2</td><td>%49,5</td><td>%37,1</td><td>%49,5</td><td>%42,4</td><td>0,188</td><td>0,566</td></tr><tr><td>Deplasman gol atar</td><td>141</td><td>%72,3</td><td>%72,3</td><td>%73,0</td><td>%50,8</td><td>%61,3</td><td>%50,8</td><td>%44,3</td><td>0,197</td><td>0,580</td></tr></tbody></table></div></div>
-    <footer>Sayfa oluşturma zamanı · 21.12.2026 12:36 TSİ</footer></main></body></html>
+    <footer>Sayfa oluşturma zamanı · 21.12.2026 12:40 TSİ</footer></main></body></html>
