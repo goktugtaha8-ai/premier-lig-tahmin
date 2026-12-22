@@ -151,9 +151,14 @@ article:only-child details{grid-column:1/-1}
     <p>Maçtan önce arşivlenen ilk ana tahmin değerlendirilir. Sonucu beklenen maçlar orana dahil edilmez.</p>
     <div class="scroll"><table><thead><tr><th>Sezon</th><th>Dönem</th><th>Doğru</th>
     <th>Sonuçlanan</th><th>Bekleyen</th><th>İsabet</th></tr></thead><tbody><tr class="total"><td>2026-27</td><td>Sezon toplamı</td><td>0</td>
-        <td>0</td><td>11</td><td>—</td></tr><tr><td>2026-27</td><td>17. hafta</td><td>0</td>
+        <td>1</td><td>10</td><td>%0,0</td></tr><tr><td>2026-27</td><td>17. hafta</td><td>0</td>
         <td>0</td><td>10</td><td>—</td></tr><tr><td>2026-27</td><td>16. hafta</td><td>0</td>
-        <td>0</td><td>1</td><td>—</td></tr></tbody></table></div><p>Henüz sonucu doğrulanmış ana tahmin yok.</p></div>
+        <td>1</td><td>0</td><td>%0,0</td></tr></tbody></table></div><p>1 maçta 0 doğru ana tahmin · %0,0</p>
+    <div class="scroll"><table><thead><tr><th>Tarih</th><th>Maç</th><th>Ana tahmin</th>
+    <th>Olasılık</th><th>Durum</th></tr></thead><tbody><tr><td>21.12.2026</td>
+        <td>Chelsea – Aston Villa</td>
+        <td>Karşılıklı gol · Evet</td><td>%56,6</td>
+        <td>Yanlış</td></tr></tbody></table></div></div>
     <div class="report" id="analiz"><h2>Model analizi</h2><h3>Yapay Sinir Ağları (YSA) dersi · Proje yöntemi</h3>
     <p>Her kategori için tek gizli katmanlı çok katmanlı algılayıcı (MLP) üç farklı başlangıçla eğitilir.
     Üç ağın ortalama olasılıkları, eğitimden sonraki ayrı bir zaman aralığında kalibre edilir.
@@ -199,4 +204,4 @@ article:only-child details{grid-column:1/-1}
         <h3>İki kronolojik doğrulama döneminde log kaybı</h3>
         <div class="scroll"><table><tr><th>Nöron / α</th><th>Dengeleme</th><th>Kalibrasyon</th><th>1. ve 2. dönem</th></tr><tr><td>8 / 0.5</td><td>Hayır</td><td>Lojistik</td><td>0.5461 · 0.5768</td></tr><tr><td>16 / 1.0</td><td>Evet</td><td>Lojistik</td><td>0.5568 · 0.5908</td></tr><tr><td>8 / 0.5</td><td>Hayır</td><td>Sıcaklık</td><td>0.5510 · 0.5766</td></tr></table></div></details>
     <p><a href="tahmin_metrikleri.json" download>Deney sonuçları (JSON)</a> · <a href="analiz_veri_seti.csv" download>Veri seti (CSV)</a></p></div>
-    <footer>Sayfa oluşturma zamanı · 22.12.2026 05:42 TSİ</footer></main></body></html>
+    <footer>Sayfa oluşturma zamanı · 22.12.2026 13:17 TSİ</footer></main></body></html>
