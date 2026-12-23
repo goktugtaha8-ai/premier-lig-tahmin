@@ -303,7 +303,7 @@ def preview_page(cards, created, latest):
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>17. hafta · Maç Tahmini</title><style>{CSS}
     @media print {{nav,.grid,footer{{display:none}} body,main,.report,td,th,p{{background:white;color:black}} main{{width:100%}} td,th{{padding:6px;font-size:11px}} h1{{font-size:28px}}}}
-    </style></head><body><nav><b>Premier League AI Lab</b><a href="index.html">Güncel tahminler</a></nav>
+    </style></head><body><nav style="position:sticky;top:0;z-index:10;background:#0a111b;padding:12px 0"><b>Premier League AI Lab</b><a href="index.html" style="background:#87f3cc;color:#081119;padding:12px 16px;border-radius:8px;font-weight:700">← Ana sayfa</a></nav>
     <main><small>2026–27 · YSA UYGULAMASI · ÖN İZLEME</small><h1>17. hafta</h1>
     <p>{created.astimezone(TR):%d.%m.%Y %H:%M} TSİ · {len(cards)} maç · Son model maçı {latest:%d.%m.%Y}</p>
     <p>16. hafta tamamlanmadan üretilen bu tahminler sabittir. Eksik maç verileri tahminleri etkileyebilir. Bu örnekler canlı isabet hesabına katılmaz.</p>
