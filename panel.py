@@ -281,7 +281,7 @@ def render(cards, metrics, archive, table=None):
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Premier Lig maç tahminleri · Premier League AI Lab</title><style>{CSS}</style></head>
     <body><nav><b>Premier League AI Lab</b><div><a href="#puan">Puan durumu</a><a href="#gecmis">Geçmiş</a>
-    <a href="#analiz">YSA Laboratuvarı</a></div></nav><main><small>PREMIER LEAGUE &nbsp; / &nbsp; MAÇ MERKEZİ</small><h1>Maç tahminleri</h1>
+    <a href="#analiz">YSA Laboratuvarı</a></div></nav><main><p role="note" style="border:1px solid currentColor;border-radius:8px;padding:10px 14px;margin:0 0 16px"><strong>YATIRIM TAVSİYESİ DEĞİLDİR.</strong> Bu tahminler akademik çalışma amaçlıdır.</p><small>PREMIER LEAGUE &nbsp; / &nbsp; MAÇ MERKEZİ</small><h1>Maç tahminleri</h1>
     <p>Saatler Türkiye saatidir. Yüzdeler kalibre edilmiş model olasılıklarını gösterir.
     Veri eksikleri tahminleri etkileyebilir.</p>
     {fixtures}<div class="report" id="puan"><h2>Puan durumu</h2>{league(table)}</div><div class="report" id="gecmis"><h2>Tahmin geçmişi</h2>{history(archive)}</div>
@@ -304,7 +304,7 @@ def preview_page(cards, created, latest):
     <title>17. hafta · Maç Tahmini</title><style>{CSS}
     @media print {{nav,.grid,footer{{display:none}} body,main,.report,td,th,p{{background:white;color:black}} main{{width:100%}} td,th{{padding:6px;font-size:11px}} h1{{font-size:28px}}}}
     </style></head><body><nav><b>Premier League AI Lab</b><a href="index.html">Güncel tahminler</a></nav>
-    <main><small>2026–27 · YSA UYGULAMASI · ÖN İZLEME</small><h1>17. hafta</h1>
+    <main><p role="note" style="border:1px solid currentColor;border-radius:8px;padding:10px 14px;margin:0 0 16px"><strong>YATIRIM TAVSİYESİ DEĞİLDİR.</strong> Bu tahminler akademik çalışma amaçlıdır.</p><small>2026–27 · YSA UYGULAMASI · ÖN İZLEME</small><h1>17. hafta</h1>
     <p>{created.astimezone(TR):%d.%m.%Y %H:%M} TSİ · {len(cards)} maç · Son model maçı {latest:%d.%m.%Y}</p>
     <p>16. hafta tamamlanmadan üretilen bu tahminler sabittir. Eksik maç verileri tahminleri etkileyebilir. Bu örnekler canlı isabet hesabına katılmaz.</p>
     <div class="report scroll"><table><thead><tr><th>Tarih (TSİ)</th><th>Karşılaşma</th><th>Ana tahmin</th><th>Olasılık</th></tr></thead><tbody>{rows}</tbody></table></div>
