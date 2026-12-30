@@ -1,20 +1,14 @@
 takim,oyuncu,oynama_ihtimali,haber
-Brentford,Kelleher,0.0,Suspended until 30 Dec
-Crystal Palace,Mateta,0.75,Thigh injury - 75% chance of playing
-Crystal Palace,Chilwell,0.75,Leg injury - 75% chance of playing
-Crystal Palace,Canvot,0.75,Illness - 75% chance of playing
-Bournemouth,Scott,0.75,Head injury - 75% chance of playing
-Fulham,Charles,0.0,Suspended until 30 Dec
-Fulham,Robinson,0.0,Suspended until 30 Dec
-Fulham,King,0.0,Ankle injury - Expected back 16 Jan
-Sunderland,Rigg,0.75,Unspecified injury - 75% chance of playing
-Sunderland,Isidor,0.75,Hamstring injury - 75% chance of playing
-Sunderland,Talbi,0.0,Hamstring injury - Expected back 16 Jan
-Newcastle,Burn,0.75,Ankle injury - 75% chance of playing
+Crystal Palace,Mateta,0.0,Hamstring injury - Unknown return date
+Crystal Palace,Chilwell,0.5,Calf injury - 50% chance of playing
+Bournemouth,Truffert,0.0,Suspended until 2 Jan
+Man Utd,Mount,0.75,Unspecified injury - 75% chance of playing
+Sunderland,N.Angulo,0.0,Suspended until 2 Jan
+Sunderland,Rigg,0.5,Unspecified injury - 50% chance of playing
+Newcastle,Thiaw,0.75,Head injury - 75% chance of playing
+Nott'm Forest,Jair Cunha,0.75,Knee injury - 75% chance of playing
+Nott'm Forest,Schlager,0.75,Knee injury - 75% chance of playing
+Nott'm Forest,Muñoz,0.75,Knee injury - 75% chance of playing
 Aston Villa,Gomes,0.0,Suspended until 2 Jan
-Aston Villa,Lindelöf,0.0,Hamstring injury - Expected back 2 Jan
-Liverpool,Araujo,0.0,Suspended until 30 Dec
-Liverpool,Virgil,0.25,Knee injury - 25% chance of playing
-Ipswich,Davis,0.75,Illness - 75% chance of playing
-Chelsea,Colwill,0.0,Suspended until 30 Dec
-Chelsea,Emegha,0.0,Hamstring injury - Unknown return date
+Liverpool,Kerkez,0.0,Suspended until 2 Jan
+Liverpool,Virgil,0.5,Knee injury - 50% chance of playing
