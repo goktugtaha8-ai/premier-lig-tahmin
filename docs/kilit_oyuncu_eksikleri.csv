@@ -1,19 +1,18 @@
 takim,oyuncu,oynama_ihtimali,haber
-Brighton,Boscagli,0.75,Unspecified injury - 75% chance of playing
-Man Utd,Mount,0.75,Unspecified injury - 75% chance of playing
+Man Utd,Andrey Santos,0.0,Suspended until 7 Jan
+Man Utd,Mount,0.0,Unspecified injury - Unknown return date
+Ipswich,Lukić,0.75,Unspecified injury - 75% chance of playing
+Crystal Palace,Kamada,0.0,Suspended until 6 Jan
 Crystal Palace,Mateta,0.0,Hamstring injury - Unknown return date
-Crystal Palace,Chilwell,0.5,Calf injury - 50% chance of playing
-Liverpool,Kerkez,0.0,Suspended until 2 Jan
-Liverpool,Virgil,0.5,Knee injury - 50% chance of playing
-Nott'm Forest,Jair Cunha,0.75,Knee injury - 75% chance of playing
-Nott'm Forest,Schlager,0.75,Knee injury - 75% chance of playing
+Crystal Palace,Chilwell,0.0,Calf injury - Expected back 24 Jan
+Liverpool,Munoz,0.75,Illness - 75% chance of playing
+Liverpool,Barcola,0.75,Leg injury - 75% chance of playing
+Nott'm Forest,Diomande,0.75,Illness - 75% chance of playing
 Nott'm Forest,Muñoz,0.75,Knee injury - 75% chance of playing
-Sunderland,N.Angulo,0.0,Suspended until 2 Jan
-Sunderland,Rigg,0.5,Unspecified injury - 50% chance of playing
-Hull City,Mendy,0.75,Thigh injury - 75% chance of playing
-Hull City,Coyle,0.0,Concussion - Expected back 2 Jan
-Bournemouth,Truffert,0.0,Suspended until 2 Jan
-Aston Villa,Gomes,0.0,Suspended until 2 Jan
-Newcastle,Thiaw,0.75,Head injury - 75% chance of playing
+Nott'm Forest,Ndoye,0.25,Thigh injury - 25% chance of playing
+Hull City,Mendy,0.0,Hamstring injury - Expected back 31 Jan
+Bournemouth,Hill,0.75,Head injury - 75% chance of playing
+Aston Villa,Mings,0.0,Suspended until 16 Jan
+Newcastle,Burn,0.0,Suspended until 16 Jan
 Spurs,Kudus,0.75,Knee injury - 75% chance of playing
 Spurs,Tonali,0.75,Illness - 75% chance of playing
