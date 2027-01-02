@@ -1040,7 +1040,18 @@
     "rule": "academic",
     "frequency": 0.4449826989619377,
     "created_at": "2026-12-30T23:40:00.398956+00:00",
-    "scores": {}
+    "scores": {
+      "result": true,
+      "over25": true,
+      "btts": true,
+      "home_goal": true,
+      "away_goal": true
+    },
+    "goals": [
+      3,
+      1
+    ],
+    "scored_at": "2027-01-02T06:21:30.317372+00:00"
   },
   {
     "home": "Brighton",
